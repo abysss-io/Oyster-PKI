@@ -1,6 +1,6 @@
 [project]
 name = "oyster-pki"
-version = "0.6.0"
+version = "0.7.0"
 description = "Oyster: open-source zero-trust PKI, private certificate authority (CA), mTLS certificate manager and encrypted vault. Offline CLI, TUI and desktop app for Linux and Windows."
 readme = "README.md"
 requires-python = ">=3.10"
