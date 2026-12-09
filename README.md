@@ -11,12 +11,14 @@
   <img alt="Linux and Windows" src="https://img.shields.io/badge/platform-Linux%20%7C%20Windows-A78BFA">
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-F59E0B"></a>
   <img alt="mypy strict" src="https://img.shields.io/badge/types-mypy%20strict-6D28D9">
+  <a href="https://abysss.io/tools"><img alt="Website: abysss.io/tools" src="https://img.shields.io/badge/website-abysss.io%2Ftools-0EA5E9"></a>
 </p>
 
 **Oyster is an open-source, offline PKI toolkit: run your own private certificate authority (CA) and issue TLS server and mTLS client certificates for zero-trust networks.**<br>
 Root CA → intermediate → issuing CAs → server and client certificates, with the root key sealed in an AES-256-GCM vault.
 CLI, terminal UI and desktop app for Linux and Windows. No daemon, no network, no cloud.
 
+[Website](https://abysss.io/tools) ·
 [Use cases](#use-cases) ·
 [Install](#install) ·
 [Quick start](#quick-start) ·
@@ -26,7 +28,7 @@ CLI, terminal UI and desktop app for Linux and Windows. No daemon, no network, n
 [Security](SECURITY.md) ·
 [Contributing](CONTRIBUTING.md)
 
-<sub>An open-source project by <a href="https://abysss.io"><b>ABYSSS</b></a> · <a href="https://abysss.io">abysss.io</a> · <a href="mailto:contact@abysss.io">contact@abysss.io</a></sub>
+<sub>An open-source project by <a href="https://abysss.io"><b>ABYSSS</b></a> · product page and downloads at <a href="https://abysss.io/tools">abysss.io/tools</a> · <a href="mailto:contact@abysss.io">contact@abysss.io</a></sub>
 
 </div>
 
@@ -74,7 +76,7 @@ Oyster is **not** a public CA, an ACME server or an online certificate service: 
 | **Linux** (x86_64, glibc 2.35+) | `Oyster-PKI-<version>-linux-x86_64-desktop.tar.gz`: extract it, then run `./install.sh` to add a menu entry. | `Oyster-PKI-<version>-linux-x86_64-cli`, a single file |
 | **Any platform with Python 3.10+** | `pipx install "oyster-pki[gui] @ git+https://github.com/abysss-io/Oyster-PKI.git"`, then `oyster-gui` | Same command without `[gui]`; or `uv tool install` |
 
-Download the binaries from the [releases page](https://github.com/abysss-io/Oyster-PKI/releases). Signed Windows releases show ABYSSS as the publisher (*Properties → Digital Signatures*). Every file has a `SHA256SUMS` entry and a GitHub build-provenance attestation (`gh attestation verify <file> --repo abysss-io/Oyster-PKI`), and every binary is built and smoke-tested in CI. `cryptography` bundles its own OpenSSL, so nothing else is needed. Run `oyster --install-completion` to get tab completion in bash, zsh, fish or PowerShell.
+Download the binaries from [abysss.io/tools](https://abysss.io/tools) or the [releases page](https://github.com/abysss-io/Oyster-PKI/releases). Signed Windows releases show ABYSSS as the publisher (*Properties → Digital Signatures*). Every file has a `SHA256SUMS` entry and a GitHub build-provenance attestation (`gh attestation verify <file> --repo abysss-io/Oyster-PKI`), and every binary is built and smoke-tested in CI. `cryptography` bundles its own OpenSSL, so nothing else is needed. Run `oyster --install-completion` to get tab completion in bash, zsh, fish or PowerShell.
 
 ## Quick start
 
@@ -210,7 +212,7 @@ Oyster is a local tool, but it handles your most sensitive keys. Please report v
 
 ## Contact
 
-ABYSSS · [abysss.io](https://abysss.io) · [contact@abysss.io](mailto:contact@abysss.io). Questions and ideas are welcome in [GitHub issues](https://github.com/abysss-io/Oyster-PKI/issues).
+ABYSSS · [abysss.io](https://abysss.io) · Oyster and other ABYSSS tools: [abysss.io/tools](https://abysss.io/tools) · [contact@abysss.io](mailto:contact@abysss.io). Questions and ideas are welcome in [GitHub issues](https://github.com/abysss-io/Oyster-PKI/issues).
 
 ## License
 

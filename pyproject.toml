@@ -41,7 +41,7 @@ dependencies = [
 gui = ["PySide6-Essentials>=6.8", "segno>=1.6"]
 
 [project.urls]
-Homepage = "https://abysss.io"
+Homepage = "https://abysss.io/tools"
 Source = "https://github.com/abysss-io/Oyster-PKI"
 Documentation = "https://github.com/abysss-io/Oyster-PKI/tree/main/docs"
 Issues = "https://github.com/abysss-io/Oyster-PKI/issues"
