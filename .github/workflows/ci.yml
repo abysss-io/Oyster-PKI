@@ -49,7 +49,7 @@ jobs:
       - name: Qt must import, so the GUI tests run instead of being skipped
         run: uv run python -c "import PySide6.QtWidgets, pytestqt"
       - run: uv run pytest --cov --cov-report=term-missing:skip-covered --cov-report=xml
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: matrix.python == '3.12'
         continue-on-error: true
         with:
@@ -102,7 +102,7 @@ jobs:
           oyster doctor
           E="$OYSTER_STORE/exports/smoke-lan"
           openssl verify -CAfile "$E/root-ca.pem" -untrusted "$E/chain.pem" "$E/cert.pem"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: dist
           path: dist/

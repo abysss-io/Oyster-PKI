@@ -132,7 +132,7 @@ jobs:
           Start-Process "$dir\unins000.exe" -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES' -Wait
           Start-Sleep -Seconds 3
           if (Test-Path "$dir\Oyster.exe") { throw "uninstall left files behind" }
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: binaries-windows
           path: |
@@ -178,7 +178,7 @@ jobs:
           HOME="$RUNNER_TEMP/home" "$(dirname "$(dirname "$app")")/install.sh"
           test -x "$RUNNER_TEMP/home/.local/bin/oyster-gui"
           grep -q "Exec=$RUNNER_TEMP/home/.local/opt/Oyster/Oyster" "$RUNNER_TEMP/home/.local/share/applications/io.abysss.Oyster.desktop"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: binaries-linux
           path: |
