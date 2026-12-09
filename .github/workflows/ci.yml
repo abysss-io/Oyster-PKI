@@ -51,9 +51,11 @@ jobs:
       - run: uv run pytest --cov --cov-report=term-missing:skip-covered --cov-report=xml
       - uses: actions/upload-artifact@v4
         if: matrix.python == '3.12'
+        continue-on-error: true
         with:
           name: coverage
           path: coverage.xml
+          retention-days: 7
 
   test-windows:
     name: Tests (Windows, Python 3.12)
@@ -104,3 +106,4 @@ jobs:
         with:
           name: dist
           path: dist/
+          retention-days: 7

@@ -3,6 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+from textual.pilot import Pilot
 from textual.widgets import Input, ListView, Markdown, Static
 
 from oyster_pki.tui.app import OysterApp
@@ -13,11 +14,21 @@ from tests.conftest import PASSPHRASE, VAULT_PASSPHRASE, make_ws
 
 SIZE = (140, 50)
 ROOT = "acme-root-ca"
+SETTLE_ROUNDS = 50
 TEAM = [
     ("alice", "alice long passphrase"),
     ("bob", "bob long passphrase!"),
     ("carol", "carol pass 333"),
 ]
+
+
+async def _toc_ids(pilot: Pilot[None], toc: ListView, expected: list[str]) -> list[str]:
+    for _ in range(SETTLE_ROUNDS):
+        ids = [str(item.id) for item in toc.children]
+        if ids == expected:
+            break
+        await pilot.pause(0.05)
+    return ids
 
 
 @pytest.fixture
@@ -80,9 +91,8 @@ async def test_guide_screen_search_and_open(app: OysterApp) -> None:
         screen = app.screen
         assert isinstance(screen, GuideScreen) and screen.current == "welcome"
         screen.query_one("#search", Input).value = "custodian threshold"
-        await pilot.pause()
         toc = screen.query_one("#toc", ListView)
-        assert [item.id for item in toc.children] == ["split"]
+        assert await _toc_ids(pilot, toc, ["split"]) == ["split"]
 
         await screen.show("split")
 

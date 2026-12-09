@@ -139,6 +139,7 @@ jobs:
             dist/binaries/*.exe
             dist/binaries/*.zip
           if-no-files-found: error
+          retention-days: 7
 
   linux:
     name: Linux desktop bundle and CLI binary
@@ -184,3 +185,4 @@ jobs:
             dist/binaries/*-cli
             dist/binaries/*.tar.gz
           if-no-files-found: error
+          retention-days: 7

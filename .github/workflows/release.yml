@@ -26,6 +26,7 @@ jobs:
           name: python-dist
           path: dist/
           if-no-files-found: error
+          retention-days: 7
 
   binaries:
     name: Binaries
