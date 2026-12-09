@@ -1,0 +1,371 @@
+# Help shown by the (?) buttons. brief = one line; detail = the full explanation.
+
+[home]
+title = "Oyster"
+brief = "Create and manage your private certificate authorities and the certificates they issue."
+detail = """
+Typical flow:
+1. One-time setup creates a hierarchy: Root CA → Intermediate CA → Server CA + Client CA.
+2. "New server certificate" issues a TLS certificate for a web server, API or service and
+   writes a deploy folder (fullchain.pem, key.pem, INSTALL.md).
+3. "New client certificate" issues an mTLS identity for a person or device and writes a
+   password-protected bundle (.p12) you install on the device.
+4. "Browse" shows the whole tree: renew, verify, revoke, re-export or add sub-CAs.
+5. "Expiring soon" lists what needs renewal.
+6. "Certificate vault" holds root CA keys and other secrets in an encrypted vault.
+
+Nothing leaves this machine. Copy the exported files to servers and devices yourself.
+Press F1 on any screen for help about that screen."""
+
+[new_server]
+title = "New server certificate"
+brief = "A TLS certificate for something that accepts connections: web server, API, database, broker."
+detail = """
+Issued by a Server CA (EKU serverAuth). Clients check that the name they connected to is
+listed in the certificate, so include every DNS name and IP clients will use.
+
+Output folder: exports/<name>/
+  fullchain.pem          certificate + intermediates (configure as the server certificate)
+  key.pem                private key (copy to the server, mode 0600)
+  client-ca-bundle.pem   CAs to trust when this server requires client certificates (mTLS)
+  INSTALL.md             nginx / Apache snippets"""
+
+[new_client]
+title = "New client certificate"
+brief = "An mTLS identity for a user or device, delivered as a password-protected bundle."
+detail = """
+Issued by a Client CA (EKU clientAuth). The server trusts the Client CA and accepts any
+certificate it issued that is not revoked.
+
+Output: exports/<name>/<name>.p12 plus a password. The password is generated and shown
+once (use Copy), unless you type your own under Advanced. Send the bundle and the
+password through different channels (for example file by USB, password by phone).
+
+Quantum-safe (ML-DSA) identities cannot go in a .p12; they are exported as an encrypted
+key.pem + fullchain.pem protected by the same password."""
+
+[new_ca]
+title = "New certificate authority"
+brief = "Add another root, intermediate or issuing CA, or a complete new hierarchy."
+detail = """
+Use several roots or intermediates to separate trust domains, for example production vs
+lab, per customer, per site, or classical vs quantum-safe. A device that trusts one root
+does not trust certificates from another.
+
+Kinds:
+  Complete hierarchy   root → intermediate → server CA + client CA in one step (recommended)
+  Root CA              top of a chain; trusted directly by devices; keep it offline
+  Intermediate CA      sits under a root; limits damage if compromised; can be revoked
+  Server issuing CA    issues server certificates only
+  Client issuing CA    issues client certificates only
+
+The parent list only shows CAs whose path length still allows the kind you selected."""
+
+[browse]
+title = "Browse certificates"
+brief = "The full certificate tree, with actions for the selected item."
+detail = """
+Select a certificate in the tree to see its details and act on it.
+  [PQ]  quantum-safe (ML-DSA) key
+  ✗     revoked
+  ●     default issuer for new certificates
+
+Actions apply to the selected certificate only. Revoking a CA does not revoke what it
+issued, but clients that check the chain against the CRL will reject them."""
+
+[expiry]
+title = "Expiring soon"
+brief = "Certificates that expire within the chosen window and need renewal."
+detail = """
+Renew from the Browse screen (r) or in bulk from the CLI: oyster renew --expiring 30d
+For cron: oyster expiry exits with code 3 when something is due."""
+
+[names_server]
+title = "Server names"
+brief = "Every DNS name and IP address clients use to reach this server, separated by spaces."
+detail = """
+The first name also becomes the certificate's common name and the folder name.
+Kinds are detected automatically:
+  api.acme.lan        DNS name
+  *.acme.lan          wildcard (one label only)
+  10.0.0.5  fe80::1   IP addresses
+  URI:spiffe://x      URI (prefix with URI:, DNS:, IP: or email: to force a kind)
+
+Clients refuse a certificate whose names do not match the address they connected to.
+If the CA has name constraints (e.g. acme.lan only), names outside are rejected."""
+
+[names_client]
+title = "Client identity"
+brief = "Who or what the certificate represents, e.g. alice@acme.lan or laptop-42."
+detail = """
+An email address goes into the certificate's email SAN; anything else becomes the common
+name only. Servers can map this identity to users or permissions (for example nginx
+$ssl_client_s_dn or $ssl_client_s_dn_cn)."""
+
+[key]
+title = "Key algorithm"
+brief = "The type and size of the key pair: security, speed, size and compatibility differ."
+detail = """
+Recommendations:
+  Servers and clients   ec-p256 (fast, small, works everywhere)
+  CAs                   ec-p384
+  RSA                   only for devices that cannot do ECDSA
+  ed25519 / ed448       internal systems only; browsers do not accept them
+  ml-dsa-*              quantum-safe (FIPS 204); needs OpenSSL 3.5+ on both ends,
+                        not accepted by browsers or OS keychains yet
+
+"Quantum-safe" protects certificate authenticity against future quantum computers.
+Session secrecy is a separate setting (hybrid key exchange, server Advanced options).
+Leave it on "(default)" to use the recommended value for this kind of certificate."""
+
+[hash]
+title = "Signature hash"
+brief = "The digest used when the issuing CA signs. Match it to the key strength."
+detail = """
+  sha256   with P-256, RSA-2048/3072 (default for leaves)
+  sha384   with P-384 (default for CAs)
+  sha512   with P-521, RSA-4096
+Ed25519, Ed448 and ML-DSA have the hash built in; this setting is ignored for them."""
+
+[days]
+title = "Validity (days)"
+brief = "How long the certificate is valid. It is capped at the issuer's own expiry."
+detail = """
+Defaults: root 20 years, intermediate 10, issuing CAs 5, servers 397 days, clients 1 year.
+Shorter is safer (less time to misuse a stolen key) but means more renewals. Apple and
+browsers reject server certificates valid longer than 398 days, even from private CAs
+installed by users."""
+
+[issuer]
+title = "Issuing CA"
+brief = "Which CA signs this certificate. Automatic picks your default issuer."
+detail = """
+The list shows each issuing CA with the chain above it, so you can tell hierarchies apart.
+Clients and servers must trust that chain's root. Set a default in Browse (d) to skip
+this choice. Automatic prefers a CA with the same key family (quantum-safe or classical)."""
+
+[preset]
+title = "Preset"
+brief = "A saved set of options (key, validity, bundle format...) to reuse in one click."
+detail = """
+Create presets with the CLI, e.g.
+  oyster preset save laptop --key ec-p384 --days 365 --p12 legacy
+Values you set on this form override the preset."""
+
+[pq_kex]
+title = "Hybrid quantum-safe key exchange"
+brief = "Adds X25519MLKEM768 settings to INSTALL.md to protect traffic from later decryption."
+detail = """
+Protects session secrecy against "harvest now, decrypt later": recorded traffic cannot
+be decrypted by a future quantum computer. It is a server setting, not a certificate
+property, so it works with classical certificates. Needs OpenSSL 3.5+ (nginx/Apache built
+against it); clients without support silently fall back to X25519."""
+
+[p12]
+title = "Bundle format"
+brief = "Encryption of the .p12 file: modern (AES-256) or legacy (3DES) for old devices."
+detail = """
+  modern   AES-256-CBC, PBKDF2-SHA256 200k rounds. Windows 10+, macOS 14+, iOS,
+           Android 10+, Firefox, Chrome, OpenSSL 3. Use this unless import fails.
+  legacy   3DES + SHA-1 MAC, 2048 rounds. Old Android, Windows 7/8, older macOS,
+           Java 8. Weak against password guessing: use a long password."""
+
+[bundle_password]
+title = "Bundle password"
+brief = "Protects the .p12 file. Leave blank to generate a strong 24-character password."
+detail = """
+The password is needed once, when the bundle is installed on the device. It is never
+stored by Oyster; if lost, simply export the bundle again with a new password
+(Browse → Export). Minimum 8 characters; generated ones are 24 characters."""
+
+[organization]
+title = "Organization"
+brief = "Your company or team name, written into every certificate's subject (O=)."
+detail = """
+Shown to users when they inspect a certificate. It is saved as a workspace default and
+inherited by everything you issue later."""
+
+[country]
+title = "Country"
+brief = "Optional two-letter ISO code (C=), e.g. DE, US, FR."
+detail = """
+Purely informational. Inherited by every certificate issued in this workspace."""
+
+[profile]
+title = "Profile"
+brief = "classical (ECDSA), pq (quantum-safe ML-DSA) or both side by side."
+detail = """
+  classical   ECDSA P-384 CAs, P-256 leaves. Works with every browser and device.
+  pq          ML-DSA-87 CAs, ML-DSA-65 leaves. Quantum-safe; OpenSSL 3.5+ only.
+  both        two independent hierarchies; issue classical certs for broad clients and
+              PQ certs where both ends support it.
+Choose classical unless you know your clients run OpenSSL 3.5+."""
+
+[domain]
+title = "Restrict to domain"
+brief = "Optional name constraints: CAs may only issue for these domains (comma-separated)."
+detail = """
+Example: acme.lan, corp.example
+With acme.lan, certificates for api.acme.lan are allowed but evil.com is refused, both by
+Oyster and by TLS clients that enforce name constraints. Limits the damage if a CA
+key is ever stolen. Recommended for internal PKIs."""
+
+[ca_passphrase]
+title = "CA passphrase"
+brief = "Encrypts the CA private keys. At least 12 characters. Cannot be recovered."
+detail = """
+You need it whenever a CA signs (issuing, renewing, revoking). Unlock once per session:
+the TUI and the desktop app remember it until you quit or lock. Use Generate for a
+strong random passphrase and store it in a password manager. If it is lost, the CAs
+must be replaced."""
+
+[ca_new_passphrase]
+title = "Passphrase for the new CA"
+brief = "Leave blank to reuse the parent CA's passphrase; required for a new root."
+detail = """
+A separate passphrase per CA limits what one leaked passphrase unlocks, at the cost of
+more typing. Generate creates a strong one you can copy."""
+
+[ca_kind]
+title = "What to create"
+brief = "A complete hierarchy (recommended) or a single CA of a specific kind."
+detail = """
+  Complete hierarchy   new root + intermediate + server CA + client CA
+  Root CA              stand-alone root (add intermediates later)
+  Intermediate CA      under an existing root
+  Server / Client CA   issuing CA under a root or intermediate"""
+
+[ca_name]
+title = "Name"
+brief = "Common name of the CA, e.g. 'Lab Root CA'. For a hierarchy: a prefix like 'Lab'."
+detail = """
+For a complete hierarchy the name is a prefix: 'Lab' creates Lab Root CA,
+Lab Intermediate CA, Lab Server CA and Lab Client CA. The folder name (slug) is derived
+from it and must be unique."""
+
+[parent]
+title = "Parent CA"
+brief = "The CA that signs the new one. Only parents whose path length allows it are listed."
+detail = """
+Path length is the number of CA levels allowed below a CA: a root created by setup allows
+2 (intermediate + issuing), an intermediate allows 1 (issuing). Need a deeper chain? Set a
+larger path length on the new root."""
+
+[path_len]
+title = "Path length"
+brief = "How many CA levels may exist below this CA. Blank = the recommended value."
+detail = """
+  root           2  (root → intermediate → issuing)
+  intermediate   1
+  issuing CAs    0  (issue leaves only)
+Lower is safer: a stolen issuing CA key cannot be used to create further CAs."""
+
+[expiry_window]
+title = "Window"
+brief = "Show certificates expiring within this many days."
+
+[revoke_reason]
+title = "Revocation reason"
+brief = "Why the certificate is withdrawn; written to the CRL for auditors."
+detail = """
+  key-compromise         the private key may be known to someone else
+  affiliation-changed    the person left or changed role
+  superseded             replaced by a new certificate
+  cessation-of-operation the service or device was retired
+Revocation is permanent. The CRL is regenerated; publish it where servers read it."""
+
+[renew]
+title = "Renew"
+brief = "Issue a fresh certificate with the same names, extending its validity."
+detail = """
+The old certificate is archived. The key is kept; use the CLI (oyster renew --rekey) to
+generate a new one. Redeploy the new files: exports/<name>/ is updated."""
+
+[verify]
+title = "Verify"
+brief = "Check the chain, signatures, validity dates and revocation status."
+
+[revoke]
+title = "Revoke"
+brief = "Permanently withdraw the certificate and update the issuer's CRL."
+
+[export]
+title = "Export again"
+brief = "Re-create the deploy folder or client bundle, with a new password for clients."
+detail = """
+Use this when a bundle password was lost or a device needs reinstalling. The certificate
+itself does not change."""
+
+[use_default]
+title = "Set as default issuer"
+brief = "New server or client certificates will be issued by this CA unless you choose another."
+
+[copy]
+title = "Copy"
+brief = "Copies the secret to the clipboard. Paste it into a password manager right away."
+detail = """
+Uses wl-copy (Wayland), xclip or xsel when available, otherwise the terminal clipboard
+(OSC 52), which most modern terminals and tmux support. Clipboard managers may keep a
+history; clear it after use."""
+
+[vault]
+title = "Certificate vault"
+brief = "An encrypted vault for root CA keys, bundles, password sheets and other secrets."
+detail = """
+The vault lives in <workspace>/vault/. A random 256-bit data key encrypts every entry and
+the index of names with AES-256-GCM (authenticated: tampering is detected). The data key
+itself is wrapped with a key derived from your vault passphrase by scrypt (n=2^17, r=8),
+so brute-forcing the passphrase is slow and memory-hungry.
+
+Root CA keys are sealed into the vault by setup: the key file is overwritten and removed
+from the store. Issuing from or renewing a sealed CA asks for the vault passphrase and
+reads the key from the vault in memory only.
+
+Unlock (u) shows entries. From the CLI: oyster vault put/get/list/rm/put-secret,
+oyster vault seal/unseal <ca>, oyster vault passwd, oyster vault unlock --ttl 15m."""
+
+[vault_check]
+title = "Check vault integrity"
+brief = "Decrypts every entry and compares its SHA-256 checksum."
+detail = """
+Reports entries whose ciphertext was modified, truncated or deleted, and orphan objects
+that are not in the index. Nothing is written. Same as: oyster vault check"""
+
+[vault_seal]
+title = "Seal / unseal a CA key"
+brief = "Move a CA private key into the encrypted vault, or restore it to the store."
+detail = """
+Sealing copies the (already passphrase-encrypted) key into the vault, verifies the copy,
+then overwrites and deletes key.pem. The CA keeps working: issuing from it asks for the
+vault passphrase as well as the CA passphrase.
+
+Unseal before "offline-export" if you want to move the key to removable media.
+On SSDs, overwriting is best effort; use full-disk encryption on the CA host."""
+
+[vault_passphrase]
+title = "Vault passphrase"
+brief = "Protects the vault. At least 12 characters; it cannot be recovered."
+detail = """
+Use a different passphrase from your CA passphrase for defence in depth: an attacker
+then needs both to use a sealed root key. Change it later with: oyster vault passwd
+Cache it for a while with: oyster vault unlock --ttl 15m"""
+
+[guide]
+title = "Guide"
+brief = "How each part of Oyster works, and the PKI and security concepts behind it."
+detail = """
+Pick a topic on the left or type to search (/ jumps to the search box). The same guide is
+in the desktop app (Guide page, F1) and covers every screen, certificates and the chain of
+trust, CA hierarchies, TLS and mTLS, key algorithms, renewal and revocation, exports, and
+the vault's protections: split passphrase, key file and authenticator codes."""
+
+[settings]
+title = "Settings"
+brief = "Appearance and vault security in one place."
+detail = """
+Appearance: pick Light (the default), Dark, Solarized Light, Nord, Dracula or High contrast.
+The choice is remembered and applies at once; View → Theme does the same.
+
+Vault security: change the vault passphrase, split it between custodians (any M of N unlock
+together), require a key file, or pair an authenticator app. Pairing shows a QR code to scan
+with your phone, plus the key to type in by hand; recovery codes are shown once."""

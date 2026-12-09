@@ -1,0 +1,514 @@
+# The in-app Guide (desktop app and TUI). Each section: id, group, title, summary, body (Markdown).
+# Optional: icon, illustration (desktop app only). Callout: a blockquote starting with [!TIP], [!NOTE] or [!WARNING].
+
+[[section]]
+id = "welcome"
+group = "Start here"
+icon = "shield"
+illustration = "chain"
+title = "Welcome to Oyster"
+summary = "What Oyster is, what it is not, and the five-minute tour."
+body = """
+Oyster is a **private certificate authority (CA) in a box**. It creates the certificates
+your own servers, services and devices use to prove who they are to each other, and it
+keeps the most valuable keys in an encrypted vault.
+
+**What it does**
+
+- Builds a CA hierarchy: a root CA, an intermediate CA and two issuing CAs (one for
+  servers, one for clients).
+- Issues **TLS server certificates** (web servers, APIs, databases, brokers) and
+  **mTLS client certificates** (people, laptops, phones, services).
+- Tracks expiry, renews, revokes and publishes revocation lists (CRLs).
+- Seals root keys and other secrets in an **encrypted vault**, optionally protected by a
+  split passphrase, a key file and an authenticator app.
+
+**What it does not do**
+
+- It never talks to the network: no ACME, no daemon, no telemetry. You copy the files it
+  writes to servers and devices yourself.
+- It is not a public CA. Browsers trust its certificates only after you install your root
+  certificate on each device.
+
+**The five-minute tour**
+
+1. First run: answer the setup questions (organization, country, profile, passphrases).
+2. Open **Issue certificate**, pick *Server*, type `api.example.lan 10.0.0.5`, press
+   *Issue certificate*. A deploy folder with `fullchain.pem`, `key.pem` and `INSTALL.md`
+   appears.
+3. Pick *Client*, type `alice@example.lan`, issue: you get `alice.p12` and a one-time
+   password.
+4. Watch the **Dashboard** for anything expiring soon.
+5. Open **Settings** and turn on the vault protection that fits your team.
+
+> [!TIP] Press F1 at any time to open this guide, and use the ? buttons next to fields for short explanations.
+"""
+
+[[section]]
+id = "first-run"
+group = "Start here"
+icon = "workspace"
+illustration = "workspace"
+title = "First run and workspaces"
+summary = "The setup wizard, what it creates, and where your data lives."
+body = """
+A **workspace** is one folder that holds a complete PKI: certificates, encrypted keys, the
+inventory database, exports and the vault. The default is
+`~/.local/share/oyster/default` on Linux and `%LOCALAPPDATA%\\oyster\\default` on Windows.
+Use **File → Open workspace…** (Ctrl+O) to switch or to create another one, for example a
+separate lab PKI.
+
+**The setup wizard asks for**
+
+| Question | Why it matters |
+|---|---|
+| Organization, country | Written into every CA certificate's subject. |
+| Profile | *Classical* (ECDSA), *Quantum-safe* (ML-DSA) or *Both* (two parallel hierarchies). |
+| Name constraints (optional) | Limits every CA to names under one domain, e.g. `.example.lan`. |
+| CA passphrase | Encrypts each CA private key on disk. |
+| Vault passphrase | Encrypts the vault; it can be the same as the CA passphrase. |
+
+Setup creates the four CAs, seals the root key into the vault and remembers your answers
+as workspace defaults, so later forms need only the names.
+
+**Folder layout** (all files are plain PEM and can be backed up with any tool):
+`root/`, `intermediate/`, `issuing/`, `leaves/server/`, `leaves/client/`, `crl/`,
+`exports/`, `vault/` and the `oyster.db` inventory.
+"""
+
+[[section]]
+id = "dashboard"
+group = "The app"
+icon = "dashboard"
+illustration = "workspace"
+title = "Dashboard"
+summary = "Counts, security posture and what needs attention."
+body = """
+The Dashboard is the home page.
+
+- **Counters**: certificates, certificate authorities, how many expire within 30 days
+  (amber when non-zero) and how many are revoked.
+- **Quick actions**: issue a server or client certificate, create a CA, open the vault.
+- **Security posture**: which vault protections are on (single or split passphrase, key
+  file, authenticator) and how many root keys are sealed. Anything that could be stronger
+  is marked so you can fix it from the Settings page.
+- **Expiring soon**: every certificate that expires within 30 days, with the days left.
+  Renew them from **Certificates**.
+"""
+
+[[section]]
+id = "certificates"
+group = "The app"
+icon = "certificates"
+illustration = "issuing"
+title = "Certificates"
+summary = "The certificate tree and every lifecycle action."
+body = """
+The tree shows each CA with the certificates it issued underneath. Use the filter box to
+find a name. Selecting a row shows its details on the right: subject, names (SANs), key,
+validity, fingerprint, chain and where the private key is kept.
+
+**Actions** (they apply to the selected row):
+
+| Action | What it does |
+|---|---|
+| Export | Writes the deploy folder (server), a new `.p12` bundle (client) or the CA certificate. |
+| Renew | Issues a fresh certificate with the same names and key. |
+| Verify chain | Checks signatures, validity, revocation and name constraints up to the root. |
+| Default issuer | Makes this issuing CA the one used when several are available. |
+| New sub-CA | Creates a CA under the selected root or intermediate. |
+| Seal / unseal key | Moves a CA key into the vault, or back to an encrypted file. |
+| Open export folder | Opens the folder with the exported files. |
+| Revoke… | Revokes the certificate with a reason and regenerates the CRL. |
+"""
+
+[[section]]
+id = "issue"
+group = "The app"
+icon = "issue"
+illustration = "issuing"
+title = "Issue certificate"
+summary = "One form for TLS server certificates and mTLS client bundles."
+body = """
+1. Pick the **kind**: *Server (TLS)* for anything that accepts connections, *Client (mTLS)*
+   for anything that connects and must prove its identity.
+2. Type the **names**. Oyster detects each one: DNS names, IP addresses, e-mail addresses
+   and URIs. The first name becomes the common name.
+3. Leave the other fields on *(recommended)* unless you need something special. Defaults come,
+   in order, from a preset, the workspace defaults, the role profile and the built-in value.
+4. Press **Preview** to see every resolved setting and where it came from.
+5. Press **Issue certificate**.
+
+Server certificates produce `fullchain.pem`, `key.pem`, `client-ca-bundle.pem` and an
+`INSTALL.md` with configuration snippets. Client certificates produce a password-protected
+`.p12` bundle; the generated password is shown **once** and can be copied (the clipboard is
+cleared after 45 seconds).
+
+*Hybrid quantum-safe key exchange* adds an `X25519MLKEM768` snippet to `INSTALL.md`; it
+protects session secrecy against future quantum computers and works with classical
+certificates.
+"""
+
+[[section]]
+id = "new-ca"
+group = "The app"
+icon = "new-ca"
+illustration = "chain"
+title = "New CA"
+summary = "Extra hierarchies, sub-CAs and issuing CAs."
+body = """
+Use **New CA** to add a whole new hierarchy (for example a separate lab PKI), an
+intermediate under an existing root, or another issuing CA.
+
+- **Kind** decides what the CA may sign: roots and intermediates sign CAs; server and
+  client issuing CAs sign leaf certificates of that kind only.
+- **Path length** limits how many CA levels may exist below this one.
+- **Permitted DNS** (name constraints) restricts every certificate below to names under
+  the given domains, so a stolen issuing key cannot impersonate other sites.
+- New root keys are sealed in the vault when a vault exists.
+"""
+
+[[section]]
+id = "vault-page"
+group = "The app"
+icon = "vault"
+illustration = "vault"
+title = "Vault"
+summary = "Entries and maintenance of the encrypted vault; its security settings are on the Settings page."
+body = """
+The Vault page has three parts.
+
+**Overview**: where the vault is, when it was created, the cipher, and which CA keys are
+sealed in it.
+
+**Security**: how the vault is unlocked now lives on the **Settings** page (gear icon, or the
+**Vault settings** button here). Each protection is explained in the *Security* part of this
+guide.
+
+| Settings button | Effect |
+|---|---|
+| Change passphrase… | Sets one new passphrase (also ends a custodian split). |
+| Split passphrase… | M-of-N custodians: any M of them unlock together. |
+| Add key file… / Remove key file | Requires a key file (something you have). |
+| Set up authenticator… / Turn off authenticator | Requires a 6-digit app code. |
+
+**Entries**: *Unlock* lists everything inside. Add files (for example `.p12` bundles or
+password sheets) or text secrets (tokens), extract or copy them, remove them, check the
+integrity of every entry, or seal any unsealed root keys.
+"""
+
+[[section]]
+id = "settings-page"
+group = "The app"
+icon = "gear"
+title = "Settings"
+summary = "Appearance and vault security, behind the gear icon in the sidebar (Ctrl+7)."
+body = """
+**Appearance**: Light is the default. Pick Dark, Solarized Light, Nord, Dracula or High
+contrast instead; the choice is remembered and applies at once. **View → Theme** in the menu
+does the same.
+
+**Vault security**: change the passphrase, split it between custodians, require a key file,
+or pair an authenticator app. Pairing shows a QR code to scan with your phone, with the key
+below it to type in by hand. Recovery codes are shown once: store them offline.
+
+> [!TIP] The Vault page has a **Vault settings** button that jumps straight here.
+"""
+
+[[section]]
+id = "sessions"
+group = "The app"
+icon = "clock"
+illustration = "vault"
+title = "Sessions, locking and shortcuts"
+summary = "When Oyster asks for passphrases and how to make it forget them."
+body = """
+Oyster asks for a passphrase only when a task needs a private key, and remembers it in
+memory for the rest of the session. **File → Lock** (Ctrl+L) forgets every passphrase and
+the vault session immediately; quitting does the same. Nothing is ever written to disk.
+
+**Keyboard shortcuts**
+
+| Keys | Action |
+|---|---|
+| Ctrl+1 … Ctrl+7 | Dashboard, Certificates, Issue, New CA, Vault, Guide, Settings |
+| F1 | Open this guide |
+| Ctrl+O | Open or create a workspace |
+| Ctrl+L | Lock (forget passphrases) |
+| Ctrl+Q | Quit |
+
+Every form field has a **?** button with a short explanation.
+"""
+
+[[section]]
+id = "pki"
+group = "Concepts"
+icon = "certificates"
+illustration = "chain"
+title = "Certificates and the chain of trust"
+summary = "Keys, certificates and why devices trust them."
+body = """
+A **key pair** is a private key (secret, never shared) and a public key. A **certificate**
+binds a public key to names (who the key belongs to) and is signed by a **certificate
+authority**. Anyone who trusts the CA can check the signature and therefore trust the
+names.
+
+CAs are chained: a server certificate is signed by an issuing CA, which is signed by an
+intermediate, which is signed by the **root**. Devices are configured to trust only the
+root certificate (the *trust anchor*). The server sends the rest of the chain
+(`fullchain.pem`) so the device can walk from the server up to the root.
+
+Because the root vouches for everything, its private key is the most valuable secret you
+own. Oyster seals it in the vault and uses it only to sign intermediates and CRLs.
+
+> [!NOTE] Devices only need your root certificate installed. Everything beneath it travels in the chain file Oyster exports with each certificate.
+"""
+
+[[section]]
+id = "hierarchy"
+group = "Concepts"
+icon = "shield"
+illustration = "chain"
+title = "Root, intermediate and issuing CAs"
+summary = "Why a layered hierarchy and what each level is for."
+body = """
+| Level | Signs | Typical lifetime | Where the key lives |
+|---|---|---|---|
+| Root CA | Intermediates, CRLs | 20 years | Sealed in the vault, used rarely |
+| Intermediate CA | Issuing CAs | 10 years | Encrypted on disk |
+| Server issuing CA | TLS server certificates | 5 years | Encrypted on disk |
+| Client issuing CA | mTLS client certificates | 5 years | Encrypted on disk |
+
+Layers limit damage: if an issuing key leaks you revoke that CA and create a new one,
+without touching the root installed on every device. **Name constraints** and **path
+length** limits are inherited by everything below a CA.
+
+> [!WARNING] Whoever holds the root key can mint certificates every device will trust. Keep it sealed in the vault or offline, and use it rarely.
+"""
+
+[[section]]
+id = "tls-mtls"
+group = "Concepts"
+icon = "lock"
+illustration = "mtls"
+title = "TLS, mTLS and names (SANs)"
+summary = "Server versus client certificates and how names are checked."
+body = """
+In **TLS** only the server shows a certificate; the client checks that the name it
+connected to is listed in the certificate's *Subject Alternative Names* (SANs) and that the
+chain ends at a trusted root.
+
+In **mutual TLS (mTLS)** the client shows a certificate too, and the server checks it
+against the client CA. This replaces passwords and API keys with keys that never leave the
+device, the basis of a **zero-trust** network: every connection proves who is on both ends.
+
+Oyster marks server certificates with the *serverAuth* usage and client certificates with
+*clientAuth*, so one cannot be used as the other. List **every** name and IP address
+clients will use; a missing name is the most common TLS error.
+"""
+
+[[section]]
+id = "algorithms"
+group = "Concepts"
+icon = "key"
+illustration = "keys"
+title = "Key algorithms and quantum safety"
+summary = "Choosing between ECDSA, RSA, EdDSA and ML-DSA."
+body = """
+| Algorithm | Use it for |
+|---|---|
+| ec-p256 | Servers and clients: fast, small, accepted everywhere (default) |
+| ec-p384 | CAs (default) |
+| rsa-2048 … rsa-4096 | Old devices that cannot do ECDSA |
+| ed25519 / ed448 | Internal systems only; browsers reject them |
+| ml-dsa-44 / 65 / 87 | Quantum-safe signatures (FIPS 204); needs OpenSSL 3.5+ on both ends |
+
+*Quantum-safe* certificates protect **authenticity** against future quantum computers.
+**Secrecy** of recorded traffic is a separate question, answered by hybrid key exchange
+(`X25519MLKEM768`), which you can enable per server.
+
+> [!NOTE] ECDSA P-384 for CAs and P-256 for leaves is the recommended balance of security and compatibility. Choose RSA-3072 only for devices that cannot use ECDSA.
+"""
+
+[[section]]
+id = "lifecycle"
+group = "Concepts"
+icon = "clock"
+illustration = "revocation"
+title = "Validity, renewal and revocation"
+summary = "Keeping certificates current and withdrawing compromised ones."
+body = """
+Every certificate has a **validity period**. Server certificates default to 397 days
+because browsers reject longer ones, client certificates to one year; CAs live much
+longer.
+
+**Renew** before expiry: Oyster issues a new certificate with the same names and key.
+To replace the key pair as well, use `oyster renew <name> --rekey` on the command line,
+or `oyster renew --expiring 30d` to renew everything that is due.
+
+**Revoke** when a key may be compromised, a device is lost or a person leaves. The issuing
+CA signs a new **certificate revocation list (CRL)** in `crl/`; publish it where your
+servers can fetch it, or copy it to them. **Verify chain** checks a certificate against
+the CRLs and constraints at any time.
+
+> [!WARNING] A revoked certificate stays trusted until devices fetch the new revocation list. Publish the list after every revocation.
+"""
+
+[[section]]
+id = "bundles"
+group = "Concepts"
+icon = "file-key"
+illustration = "issuing"
+title = "Exports and bundles"
+summary = "What each exported file is and where it goes."
+body = """
+| File | Goes to | Contains |
+|---|---|---|
+| `fullchain.pem` | The server | Server certificate plus intermediates |
+| `key.pem` | The server (mode 0600) | The server's private key |
+| `client-ca-bundle.pem` | Servers that require mTLS | CAs whose clients are accepted |
+| `<name>.p12` | The client device | Client certificate, key and chain, password-protected |
+| `root-ca.pem` | Every device | The trust anchor to install |
+| `ca-bundle.pem` | Where a CA chain is needed | A CA certificate with its chain (CA export) |
+| `INSTALL.md` | You | Copy commands plus ready-to-paste nginx and Apache settings |
+
+`.p12` bundles are **modern** (AES-256, PBKDF2) by default. Choose **legacy** (3DES)
+only for old devices that cannot import modern bundles, and use a long password.
+
+> [!TIP] The one-time bundle password is shown once. Send it to the person over a different channel from the .p12 file.
+"""
+
+[[section]]
+id = "passphrases"
+group = "Security"
+icon = "key"
+illustration = "keys"
+title = "Passphrases and key storage"
+summary = "How private keys are protected on disk."
+body = """
+Private keys are always written **encrypted** (PKCS#8 with scrypt) and with owner-only
+permissions. The **Key storage** column on the Certificates page says where each key is:
+
+| Storage | Meaning |
+|---|---|
+| own | Encrypted with its own passphrase |
+| issuer | Encrypted with the issuing CA's passphrase (leaf certificates) |
+| vault | Sealed in the vault: needs the vault and its passphrase |
+| offline | Moved off this machine with *offline export* |
+| none | Stored unencrypted on explicit request (`--no-encrypt`) |
+
+Use passphrases of at least 12 characters; four random words are a good choice. Oyster
+never stores, logs or prints a passphrase, so a forgotten passphrase cannot be recovered.
+
+> [!WARNING] A lost passphrase cannot be recovered. Keep it in a password manager and store it apart from any backup of the workspace.
+"""
+
+[[section]]
+id = "vault"
+group = "Security"
+icon = "vault"
+illustration = "vault"
+title = "The encrypted vault"
+summary = "How the vault encrypts root keys and other secrets."
+body = """
+A random 256-bit **data key** encrypts every vault entry and the index of names with
+**AES-256-GCM**, which detects any tampering. Each entry is bound to its name and to this
+vault, so files cannot be swapped or replayed.
+
+The data key is **wrapped** (encrypted) by a key derived from your unlock factors:
+scrypt (n=2^17, r=8) for passphrases, then HKDF-SHA256 when extra factors are on. The
+settings of every factor are bound into the wrap, so editing the header to remove a
+factor breaks the unlock instead of weakening it.
+
+Writes are atomic and locked, and removed entries are overwritten before deletion.
+"""
+
+[[section]]
+id = "split"
+group = "Security"
+icon = "users"
+illustration = "vault"
+title = "Split passphrase (M-of-N custodians)"
+summary = "No single person can open the vault alone."
+body = """
+With a **split passphrase** the vault key is divided with **Shamir secret sharing** into
+N shares, one per **custodian**. Each custodian protects their share with their own
+passphrase. Any **M** custodians together (the *threshold*) unlock the vault; fewer than
+M learn nothing about the key.
+
+Typical choices:
+
+- **2 of 3**: two of three administrators must be present; one may be on holiday or leave.
+- **3 of 5**: a formal key ceremony for a root CA.
+
+When the vault is unlocked, Oyster asks for M custodian names and passphrases, typed by
+the custodians themselves. To change the custodians, split again (a fresh split
+replaces every share); **Change passphrase…** turns the split back into one passphrase.
+Losing more than N−M custodians locks the vault for ever, so keep the threshold realistic.
+"""
+
+[[section]]
+id = "key-file"
+group = "Security"
+icon = "file-key"
+illustration = "vault"
+title = "Key file (something you have)"
+summary = "A second factor that is part of the encryption itself."
+body = """
+A **key file** holds 256 random bits that are mixed into the key that unlocks the vault.
+Without the file, the right passphrase is useless, and the reverse is true too: this is a
+real cryptographic second factor, not a check that software could skip.
+
+- Create it on removable media (a USB stick) or a separate encrypted drive. Oyster refuses
+  to write it inside the workspace, because a key file next to the vault protects nothing.
+- **Back it up.** A lost key file cannot be recreated and the vault cannot be opened
+  without it.
+- Scripts can point `OYSTER_VAULT_KEY_FILE` at it, together with
+  `OYSTER_VAULT_PASSPHRASE`.
+"""
+
+[[section]]
+id = "authenticator"
+group = "Security"
+icon = "phone"
+illustration = "vault"
+title = "Authenticator app and recovery codes"
+summary = "Time-based one-time codes (TOTP) and what they protect against."
+body = """
+With the **authenticator** on, unlocking the vault also needs the current 6-digit code
+from an app such as Aegis, Google Authenticator, Microsoft Authenticator, 1Password or
+Bitwarden. Setup shows a key to add to the app (time-based, 30 seconds, SHA-1, 6 digits);
+you confirm with the first code, then receive **8 recovery codes**. Each recovery code
+works once in place of an app code. Store them offline.
+
+**What it protects against**: someone who learned the passphrase (looked over your
+shoulder, found a note) and uses Oyster on this machine.
+
+**What it cannot do**: Oyster is offline, so the code is checked by the app, not by the
+encryption. An attacker who copies the vault files *and* knows the passphrase can bypass
+it with modified software. For protection against stolen files, use a **key file** or a
+**split passphrase**, which are part of the encryption.
+"""
+
+[[section]]
+id = "zero-trust"
+group = "Security"
+icon = "shield"
+illustration = "backup"
+title = "Good practice and backups"
+summary = "A short checklist for running a private PKI safely."
+body = """
+- Keep the **root key sealed** in the vault and protect the vault with a split passphrase
+  or a key file kept elsewhere.
+- Use **name constraints** so issuing CAs can only sign names you own.
+- Prefer **short-lived** leaf certificates and renew them; revoke immediately when a
+  device is lost.
+- Use **mTLS** between services instead of shared passwords or API keys.
+- **Lock** Oyster (Ctrl+L) when you step away; quit it when you are done.
+- **Back up the whole workspace folder** (with the vault inside) to encrypted, offline
+  storage, and keep key files and recovery codes in a *different* place. Restore a backup
+  as a whole: mixing an old index with new objects is detected as tampering.
+- Run **Check integrity** on the vault after restoring a backup.
+
+> [!WARNING] A backup contains your encrypted keys. Protect the passphrases separately and test a restore before you need it.
+"""

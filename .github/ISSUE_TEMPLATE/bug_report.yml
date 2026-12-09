@@ -1,0 +1,49 @@
+name: Bug report
+description: Something doesn't work as documented.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Security problems:** please don't file them here. Use *Security → Report a vulnerability* instead (see SECURITY.md).
+        Never paste private keys, passphrases, `.p12` files or vault contents.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you ran, what you expected, and what you got instead.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      description: Use a throwaway workspace (`--store /tmp/repro`).
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Output
+      description: The error line or the relevant output, with secrets removed.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Output of `pip show oyster-pki | head -2` or `uv run oyster --help | head -3`
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: OS, Python and OpenSSL
+      placeholder: Fedora 42, Python 3.13, OpenSSL 3.5.1
+    validations:
+      required: true
+  - type: dropdown
+    id: interface
+    attributes:
+      label: Interface
+      options: [CLI, TUI, both]

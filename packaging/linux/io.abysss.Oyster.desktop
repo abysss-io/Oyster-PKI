@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Oyster
+GenericName=Certificate Authority
+Comment=Offline PKI toolkit and encrypted certificate vault
+Exec=@EXEC@ %U
+Icon=io.abysss.Oyster
+Terminal=false
+Categories=Utility;Security;System;
+Keywords=PKI;certificate;TLS;mTLS;CA;X.509;vault;
+StartupWMClass=Oyster

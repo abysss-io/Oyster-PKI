@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 150" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<rect x="88" y="10" width="64" height="30" rx="8" fill="currentColor" fill-opacity=".14"/>
+<circle cx="108" cy="25" r="6"/><path d="M114 25h24M130 25v5M136 25v5"/>
+<path d="M120 40v14M60 54h120M60 54v12M180 54v12M120 54v0"/>
+<rect x="28" y="66" width="64" height="26" rx="7" fill="currentColor" fill-opacity=".08"/>
+<rect x="148" y="66" width="64" height="26" rx="7" fill="currentColor" fill-opacity=".08"/>
+<path d="M42 79h36M162 79h36" stroke="MUTED"/>
+<path d="M60 92v12M180 92v12M36 104h48M156 104h48M36 104v8M84 104v8M156 104v8M204 104v8"/>
+<rect x="24" y="112" width="24" height="26" rx="4" fill="currentColor" fill-opacity=".14"/>
+<rect x="72" y="112" width="24" height="26" rx="4" fill="currentColor" fill-opacity=".14"/>
+<rect x="144" y="112" width="24" height="26" rx="4" fill="currentColor" fill-opacity=".14"/>
+<rect x="192" y="112" width="24" height="26" rx="4" fill="currentColor" fill-opacity=".14"/>
+<path d="M30 122h12M30 128h8M78 122h12M78 128h8M150 122h12M150 128h8M198 122h12M198 128h8" stroke="MUTED"/>
+</svg>

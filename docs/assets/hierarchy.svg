@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 470" width="960" height="470" role="img" aria-labelledby="ht hd">
+  <title id="ht">Certificate hierarchy managed by Oyster</title>
+  <desc id="hd">The root CA key is sealed in the encrypted vault. The root signs an intermediate CA, which signs a server-issuing CA and a client-issuing CA. These issue server certificates exported as deploy folders and client certificates exported as password-protected PKCS#12 bundles.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0E1530"/>
+      <stop offset="1" stop-color="#060A16"/>
+    </linearGradient>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#4B4F8C"/>
+    </marker>
+  </defs>
+  <rect width="960" height="470" rx="20" fill="url(#bg)"/>
+  <g font-family="ui-sans-serif, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+    <g fill="none" stroke="#4B4F8C" stroke-width="2" marker-end="url(#arr)">
+      <path d="M480 124 V160"/>
+      <path d="M480 218 V236 H270 V262"/>
+      <path d="M480 218 V236 H690 V262"/>
+      <path d="M270 320 V360"/>
+      <path d="M690 320 V360"/>
+    </g>
+
+    <rect x="330" y="18" width="300" height="106" rx="16" fill="#1A1405" stroke="#F59E0B" stroke-width="2" stroke-dasharray="7 5"/>
+    <g transform="translate(352 26)">
+      <rect x="0" y="12" width="26" height="20" rx="4" fill="#F59E0B"/>
+      <path d="M5 12 V7 a8 8 0 0 1 16 0 V12" fill="none" stroke="#F59E0B" stroke-width="3.5"/>
+      <circle cx="13" cy="21" r="3" fill="#1A1405"/>
+    </g>
+    <text x="392" y="52" font-size="14" font-weight="700" fill="#FCD34D" letter-spacing="1.5">ENCRYPTED VAULT</text>
+    <rect x="352" y="70" width="256" height="42" rx="10" fill="#131C34" stroke="#A78BFA" stroke-width="2"/>
+    <text x="480" y="97" font-size="17" font-weight="700" fill="#EEF0F8" text-anchor="middle">Root CA</text>
+
+    <rect x="360" y="162" width="240" height="56" rx="12" fill="#131C34" stroke="#A78BFA" stroke-width="2"/>
+    <text x="480" y="186" font-size="17" font-weight="700" fill="#EEF0F8" text-anchor="middle">Intermediate CA</text>
+    <text x="480" y="206" font-size="13" fill="#A7B0C8" text-anchor="middle">name-constrained · pathLen 1</text>
+
+    <rect x="150" y="264" width="240" height="56" rx="12" fill="#131C34" stroke="#67E8F9" stroke-width="2"/>
+    <text x="270" y="288" font-size="17" font-weight="700" fill="#EEF0F8" text-anchor="middle">Server CA</text>
+    <text x="270" y="308" font-size="13" fill="#A7B0C8" text-anchor="middle">EKU serverAuth · pathLen 0</text>
+
+    <rect x="570" y="264" width="240" height="56" rx="12" fill="#131C34" stroke="#F0ABFC" stroke-width="2"/>
+    <text x="690" y="288" font-size="17" font-weight="700" fill="#EEF0F8" text-anchor="middle">Client CA</text>
+    <text x="690" y="308" font-size="13" fill="#A7B0C8" text-anchor="middle">EKU clientAuth · pathLen 0</text>
+
+    <rect x="110" y="362" width="320" height="86" rx="12" fill="#0B1224" stroke="#2A3556" stroke-width="2"/>
+    <text x="130" y="388" font-size="15" font-weight="700" fill="#A5F3FC">Server certificates</text>
+    <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" fill="#D4D8E8">
+      <text x="130" y="412">exports/api-acme-lan/</text>
+      <text x="130" y="432" fill="#A7B0C8">fullchain.pem · key.pem · INSTALL.md</text>
+    </g>
+
+    <rect x="530" y="362" width="320" height="86" rx="12" fill="#0B1224" stroke="#2A3556" stroke-width="2"/>
+    <text x="550" y="388" font-size="15" font-weight="700" fill="#F5D0FE">mTLS client identities</text>
+    <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" fill="#D4D8E8">
+      <text x="550" y="412">exports/alice-acme-lan/alice.p12</text>
+      <text x="550" y="432" fill="#A7B0C8">AES-256 bundle · password shown once</text>
+    </g>
+
+    <text x="24" y="40" font-size="13" fill="#7C84A3">oyster init</text>
+    <text x="936" y="40" font-size="13" fill="#7C84A3" text-anchor="end">oyster server · oyster client</text>
+  </g>
+</svg>

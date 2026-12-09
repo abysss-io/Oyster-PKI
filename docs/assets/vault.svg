@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 330" width="960" height="330" role="img" aria-labelledby="vt vd">
+  <title id="vt">How the Oyster vault encrypts data</title>
+  <desc id="vd">The vault passphrase goes through scrypt to derive a key-encryption key, which unwraps a random 256-bit data key with AES-256-GCM. The data key encrypts the index of entry names and one object file per entry with AES-256-GCM. Each object's additional authenticated data binds the vault id and the object id.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0E1530"/>
+      <stop offset="1" stop-color="#060A16"/>
+    </linearGradient>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#4B4F8C"/>
+    </marker>
+  </defs>
+  <rect width="960" height="330" rx="20" fill="url(#bg)"/>
+  <g font-family="ui-sans-serif, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" text-anchor="middle">
+    <g fill="none" stroke="#4B4F8C" stroke-width="2" marker-end="url(#arr)">
+      <path d="M190 96 H236"/>
+      <path d="M410 96 H456"/>
+      <path d="M630 96 H676"/>
+      <path d="M770 128 V170 H560 V196"/>
+      <path d="M770 128 V196"/>
+    </g>
+
+    <rect x="24" y="64" width="166" height="64" rx="12" fill="#131C34" stroke="#A78BFA" stroke-width="2"/>
+    <text x="107" y="92" font-size="16" font-weight="700" fill="#EEF0F8">Vault passphrase</text>
+    <text x="107" y="113" font-size="12" fill="#A7B0C8">you type it · never stored</text>
+
+    <rect x="238" y="64" width="172" height="64" rx="12" fill="#131C34" stroke="#67E8F9" stroke-width="2"/>
+    <text x="324" y="92" font-size="16" font-weight="700" fill="#EEF0F8">scrypt</text>
+    <text x="324" y="113" font-size="12" fill="#A7B0C8">n=2¹⁷ r=8 p=1 · 128 MiB</text>
+
+    <rect x="458" y="64" width="172" height="64" rx="12" fill="#131C34" stroke="#67E8F9" stroke-width="2"/>
+    <text x="544" y="92" font-size="16" font-weight="700" fill="#EEF0F8">Unwrap</text>
+    <text x="544" y="113" font-size="12" fill="#A7B0C8">AES-256-GCM · vault.json</text>
+
+    <rect x="678" y="64" width="186" height="64" rx="12" fill="#1A1405" stroke="#F59E0B" stroke-width="2"/>
+    <text x="771" y="92" font-size="16" font-weight="700" fill="#FCD34D">Data key</text>
+    <text x="771" y="113" font-size="12" fill="#A7B0C8">random 256-bit · memory only</text>
+
+    <rect x="470" y="198" width="180" height="96" rx="12" fill="#0B1224" stroke="#2A3556" stroke-width="2"/>
+    <text x="560" y="224" font-size="15" font-weight="700" fill="#A5F3FC">index.bin</text>
+    <text x="560" y="248" font-size="12" fill="#D4D8E8">names · kinds · sizes</text>
+    <text x="560" y="268" font-size="12" fill="#D4D8E8">SHA-256 per entry</text>
+
+    <rect x="680" y="198" width="256" height="96" rx="12" fill="#0B1224" stroke="#2A3556" stroke-width="2"/>
+    <text x="808" y="224" font-size="15" font-weight="700" fill="#F5D0FE">objects/&lt;random-id&gt;.bin</text>
+    <text x="808" y="248" font-size="12" fill="#D4D8E8">root CA keys · .p12 · secrets</text>
+    <text x="808" y="268" font-size="12" fill="#D4D8E8">AAD = vault id + object id</text>
+
+    <g text-anchor="start">
+      <text x="24" y="206" font-size="14" font-weight="700" fill="#EEF0F8">What this buys you</text>
+      <text x="24" y="232" font-size="13" fill="#A7B0C8">• slow, memory-hard passphrase guessing</text>
+      <text x="24" y="254" font-size="13" fill="#A7B0C8">• tampering and swapped files are detected</text>
+      <text x="24" y="276" font-size="13" fill="#A7B0C8">• passwd re-wraps one key, not every entry</text>
+      <text x="24" y="298" font-size="13" fill="#A7B0C8">• file names reveal nothing</text>
+    </g>
+  </g>
+</svg>
