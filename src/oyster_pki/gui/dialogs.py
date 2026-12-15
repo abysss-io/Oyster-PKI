@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QDialog,
     QDialogButtonBox,
@@ -20,6 +21,8 @@ from PySide6.QtWidgets import (
 
 from oyster_pki.domain.constants import MIN_PASSPHRASE_LENGTH
 from oyster_pki.domain.factors import UnlockPolicy
+from oyster_pki.domain.records import Record
+from oyster_pki.facade.vault_records import RecordForm
 from oyster_pki.facade.vault_security import FactorAnswer, SplitAnswer
 from oyster_pki.features.vault.protection import TotpEnrollment
 from oyster_pki.gui.clipboard import copy_secret
@@ -30,6 +33,7 @@ from oyster_pki.gui.factor_dialogs import (
     UnlockDialog,
 )
 from oyster_pki.gui.help_dialog import HelpDialog
+from oyster_pki.gui.record_types import RecordTools
 from oyster_pki.gui.theme import SPACE_L, mono_font
 
 
@@ -50,6 +54,7 @@ class FormDialog(QDialog):
         layout = QVBoxLayout(self)
         if note:
             label = QLabel(note)
+            label.setTextFormat(Qt.TextFormat.PlainText)
             label.setWordWrap(True)
             label.setProperty("role", "muted")
             layout.addWidget(label)
@@ -83,6 +88,7 @@ class ResultDialog(QDialog):
         self.setWindowTitle(title)
         layout = QVBoxLayout(self)
         text = QLabel(body)
+        text.setTextFormat(Qt.TextFormat.PlainText)
         text.setFont(mono_font())
         text.setWordWrap(True)
         layout.addWidget(text)
@@ -146,10 +152,10 @@ class Dialogs:
         return answer == QMessageBox.StandardButton.Yes
 
     def info(self, title: str, text: str) -> None:
-        QMessageBox.information(self.parent, title, text)
+        _message(self.parent, QMessageBox.Icon.Information, title, text)
 
     def error(self, text: str) -> None:
-        QMessageBox.critical(self.parent, "Oyster", text)
+        _message(self.parent, QMessageBox.Icon.Critical, "Oyster", text)
 
     def result(self, title: str, body: str, secret: str | None = None) -> None:
         ResultDialog(self.parent, title, body, secret).exec()
@@ -176,6 +182,17 @@ class Dialogs:
 
         RecoveryCodesDialog(self.parent, codes).exec()
 
+    def ask_record(self, name: str, record: Record | None, tools: RecordTools) -> RecordForm | None:
+        from oyster_pki.gui.record_dialog import RecordDialog
+
+        dialog = RecordDialog(self.parent, name, record, tools)
+        return dialog.form() if dialog.exec() == QDialog.DialogCode.Accepted else None
+
+    def show_table(self, title: str, headers: list[str], rows: list[list[str]]) -> None:
+        from oyster_pki.gui.record_dialog import TableDialog
+
+        TableDialog(self.parent, title, headers, rows).exec()
+
     def open_file(self, title: str) -> Path | None:
         name, _ = QFileDialog.getOpenFileName(self.parent, title)
         return Path(name) if name else None
@@ -187,3 +204,10 @@ class Dialogs:
     def open_dir(self, title: str) -> Path | None:
         name = QFileDialog.getExistingDirectory(self.parent, title)
         return Path(name) if name else None
+
+
+def _message(parent: QWidget | None, kind: QMessageBox.Icon, title: str, text: str) -> None:
+    # Error texts can carry certificate fields or URLs; show them as plain text, never HTML.
+    box = QMessageBox(kind, title, text, QMessageBox.StandardButton.Ok, parent)
+    box.setTextFormat(Qt.TextFormat.PlainText)
+    box.exec()

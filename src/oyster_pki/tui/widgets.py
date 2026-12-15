@@ -8,6 +8,7 @@ from typing import Any, TypeVar
 from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.containers import Horizontal, Vertical, VerticalScroll
+from textual.content import Content
 from textual.css.query import NoMatches
 from textual.dom import NoScreen
 from textual.events import Mount
@@ -31,6 +32,7 @@ from oyster_pki.facade.help import topics
 from oyster_pki.tui.clipboard import copy_text
 
 E = TypeVar("E", bound=Enum)
+TITLE_SEPARATOR = " · "
 RATED_TOPICS: dict[str, Mapping[Any, Rating]] = {
     "key": KEY_RATINGS,
     "hash": HASH_RATINGS,
@@ -52,6 +54,12 @@ class AppHeader(Header):
         for owner in (self.app, self.screen):
             self.watch(owner, "title", set_title)
             self.watch(owner, "sub_title", set_title)
+
+    def format_title(self) -> Content:
+        title, sub_title = self.screen_title, self.screen_sub_title
+        if not sub_title:
+            return Content(title)
+        return Content.assemble(title, (TITLE_SEPARATOR, "dim"), (sub_title, "dim"))
 
 
 def rated_options(ratings: Mapping[E, Rating], note: str = "") -> list[tuple[str, str]]:

@@ -20,8 +20,16 @@ from oyster_pki.cli.context import (
     require,
     state,
 )
-from oyster_pki.domain.constants import PQ_LABEL, CertRole, HashAlgo, KeyAlgo, Profile
+from oyster_pki.domain.constants import (
+    DEFAULT_VAULT,
+    PQ_LABEL,
+    CertRole,
+    HashAlgo,
+    KeyAlgo,
+    Profile,
+)
 from oyster_pki.domain.errors import InputError
+from oyster_pki.domain.vault_names import check_vault_name
 from oyster_pki.features.ca.bootstrap import InitOptions, add_hierarchy, bootstrap
 from oyster_pki.features.ca.service import CAOptions, create_ca, offline_export, offline_import
 from oyster_pki.features.inventory.workspace import Workspace
@@ -45,6 +53,10 @@ HashOpt = Annotated[
 DaysOpt = Annotated[
     int | None,
     typer.Option("--days", min=1, help="Validity in days (default: recommended for the role)."),
+]
+SealOpt = Annotated[
+    str,
+    typer.Option("--seal-into", help="Vault that receives new root keys (oyster vaults list)."),
 ]
 DomainOpt = Annotated[
     list[str] | None, typer.Option("--permit-dns", help="Name constraint domain (repeatable).")
@@ -103,11 +115,13 @@ def _show(outcomes: list[IssueOutcome], sealed: list[str]) -> None:
         console.print(f"[green]✓[/] root key(s) sealed in the encrypted vault: {', '.join(sealed)}")
 
 
-def _seal_new_roots(ws: Workspace, outcomes: list[IssueOutcome]) -> list[str]:
+def _seal_new_roots(
+    ws: Workspace, outcomes: list[IssueOutcome], vault: str = DEFAULT_VAULT
+) -> list[str]:
     roots = [o.record.slug for o in outcomes if o.record.role == CertRole.ROOT]
-    if not roots or not has_vault(ws):
+    if not roots or not has_vault(ws, check_vault_name(vault)):
         return []
-    return seal_roots(ws, open_vault(ws, provider()), roots)
+    return seal_roots(ws, open_vault(ws, provider(), vault), roots)
 
 
 def _ask_profile() -> Profile:
@@ -136,6 +150,7 @@ def _create(
     path_len: int | None,
     permit_dns: list[str] | None,
     slug: str | None,
+    seal_into: str = DEFAULT_VAULT,
 ) -> None:
     ws = open_ws()
     try:
@@ -153,7 +168,7 @@ def _create(
         if not confirm(f"Create {role.value} CA '{name}'?"):
             raise typer.Exit(1)
         outcome = create_ca(ws, opts, new_passphrase(f"passphrase for {name}"), provider())
-        _show([outcome], _seal_new_roots(ws, [outcome]))
+        _show([outcome], _seal_new_roots(ws, [outcome], seal_into))
     finally:
         ws.close()
 
@@ -165,6 +180,7 @@ def add_hierarchy_cmd(
         Profile, typer.Option(help=f"classical | pq ({PQ_LABEL}) | both.")
     ] = Profile.CLASSICAL,
     permit_dns: DomainOpt = None,
+    seal_into: SealOpt = DEFAULT_VAULT,
 ) -> None:
     """Add another root → intermediate → server/client CA chain to this workspace."""
     ws = open_ws()
@@ -172,7 +188,7 @@ def add_hierarchy_cmd(
         passphrase = new_passphrase(f"passphrase for the {name} CAs")
         with console.status("Generating keys and certificates…"):
             outcomes = add_hierarchy(ws, name, profile, passphrase, tuple(permit_dns or ()))
-        _show(outcomes, _seal_new_roots(ws, outcomes))
+        _show(outcomes, _seal_new_roots(ws, outcomes, seal_into))
         console.print(
             "Use [bold]--issuer <slug>[/] or [bold]oyster use <slug>[/] to issue from it."
         )
@@ -188,9 +204,10 @@ def create_root(
     days: DaysOpt = None,
     path_len: Annotated[int | None, typer.Option(min=0)] = None,
     slug: Annotated[str | None, typer.Option()] = None,
+    seal_into: SealOpt = DEFAULT_VAULT,
 ) -> None:
-    """Create a self-signed root CA."""
-    _create(CertRole.ROOT, name, None, key, hash_, days, path_len, None, slug)
+    """Create a self-signed root CA (its key is sealed in a vault when one exists)."""
+    _create(CertRole.ROOT, name, None, key, hash_, days, path_len, None, slug, seal_into)
 
 
 @ca_app.command("create-intermediate")
@@ -246,14 +263,15 @@ def offline_export_cmd(
 def offline_import_cmd(
     slug: Annotated[str, typer.Argument(autocompletion=complete_ca)],
     key_file: Annotated[Path, typer.Argument(exists=True, dir_okay=False)],
+    seal_into: SealOpt = DEFAULT_VAULT,
 ) -> None:
     """Bring an offline CA key back into the store (e.g. to sign a new intermediate)."""
     ws = open_ws()
     try:
         offline_import(ws, slug, key_file, existing_passphrase(f"passphrase for {slug}"))
         console.print(f"[green]✓[/] key of {slug} restored")
-        if has_vault(ws):
-            seal_ca(ws, open_vault(ws, provider()), slug)
-            console.print(f"[green]✓[/] key of {slug} sealed in the vault")
+        if has_vault(ws, check_vault_name(seal_into)):
+            seal_ca(ws, open_vault(ws, provider(), seal_into), slug)
+            console.print(f"[green]✓[/] key of {slug} sealed in vault {seal_into}")
     finally:
         ws.close()

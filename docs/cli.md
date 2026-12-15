@@ -23,11 +23,16 @@ Run `oyster <command> --help` for the authoritative list of options. Commands ar
 | `renew [SLUG] [--expiring 30d] [--rekey] [--days N]` | Renew one certificate, or every one that is due |
 | `revoke SLUG [--reason R] [--no-crl]` | Revoke and regenerate the issuer's CRL |
 | `unlock [--ttl 15m] [--ca SLUG]` | Cache the CA (and vault) passphrase in the kernel keyring (Linux only) |
-| `vault …` | Encrypted vault, see below |
+| `vault …` | Encrypted vault and password manager, see below |
+| `vaults list\|create NAME\|delete NAME` | Several independent vaults per workspace |
+| `analyse url ADDRESS [-p PORT --starttls smtp\|imap\|pop3\|ftp\|postgres --sni NAME --no-system --json -d]` | Connect to a server (outbound, on request), fetch its chain and check it; exit code 1 on problems |
+| `analyse file PATH [--host NAME --password --json -d]` | Analyse a PEM, DER, PKCS#7, PKCS#12 or CSR file offline; a key in the file is matched against the leaf |
 | `tui` | Terminal UI |
 | `gui` | Desktop app (needs the `gui` extra; also installed as `oyster-gui`) |
 
 ### `vault`
+
+Every `vault` command takes `--vault/-V NAME` to work on another vault than `default`.
 
 | Command | Purpose |
 |---|---|
@@ -46,6 +51,15 @@ Run `oyster <command> --help` for the authoritative list of options. Commands ar
 | `vault key-file add PATH` / `vault key-file remove` | Require a key file (something you have), or stop requiring it |
 | `vault totp enable` / `vault totp disable` | Require an authenticator code; prints one-time recovery codes |
 | `vault unlock [--ttl 15m]` | Cache only the vault passphrase (Linux only) |
+| `vault record add NAME [-u --url --notes -t TAG --field K=V --secret-field K=V --otp SECRET\|URI --expires DATE -g --length N]` | Add a record; the password is prompted, piped, or generated with `-g` |
+| `vault record edit NAME [same options, --rename NEW, --password]` | Change a record; the old version goes into its history |
+| `vault record show NAME [--reveal]` · `record password NAME` · `record otp NAME` | Show a record, print only its password, or its current one-time code |
+| `vault record attach NAME FILE` · `detach NAME FILE` · `save-attachment NAME FILE PATH` | Files inside a record |
+| `vault record history NAME` · `record restore NAME NUMBER` | Saved versions, and bringing one back |
+| `vault search QUERY` | Match name, username, URL and tags |
+| `vault log [-n N]` | The encrypted change journal |
+| `vault generate [-l N --no-symbols --no-digits --allow-ambiguous]` | Generate a password and show its strength |
+| `vault expired` | Records past their expiry date |
 
 ## Manage
 

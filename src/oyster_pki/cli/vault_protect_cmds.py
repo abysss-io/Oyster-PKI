@@ -10,7 +10,7 @@ from typing import Annotated
 import typer
 
 from oyster_pki.cli.context import console, keyring, open_ws, provider, state
-from oyster_pki.domain.constants import MIN_PASSPHRASE_LENGTH, VAULT_SLOT
+from oyster_pki.domain.constants import MIN_PASSPHRASE_LENGTH
 from oyster_pki.domain.errors import InputError
 from oyster_pki.features.vault import protection
 from oyster_pki.features.vault.ca_keys import open_vault
@@ -28,10 +28,11 @@ def _require_terminal(what: str) -> None:
 def _change(action: str, detail: str, change: Callable[[Vault], object]) -> None:
     ws = open_ws()
     try:
-        change(open_vault(ws, provider()))
-        keyring().remove(VAULT_SLOT)
-        provider().forget(VAULT_SLOT)
-        ws.db.audit(action, None, detail)
+        vault = open_vault(ws, provider(), state.vault)
+        change(vault)
+        keyring().remove(vault.slot)
+        provider().forget(vault.slot)
+        ws.db.audit(action, None, f"{vault.name}: {detail}")
     finally:
         ws.close()
 
@@ -89,7 +90,7 @@ def key_file_remove() -> None:
 def totp_enable() -> None:
     """Pair an authenticator app (TOTP) and print one-time recovery codes."""
     _require_terminal("Pairing an authenticator")
-    enrollment = protection.begin_totp(state.root.name)
+    enrollment = protection.begin_totp(f"{state.root.name}/{state.vault}")
     console.print("Add this key to your authenticator app (time-based, 6 digits, 30 s):")
     console.print(f"  [bold]{enrollment.secret}[/]\n  {enrollment.uri}")
     code = typer.prompt("Code shown by the app")

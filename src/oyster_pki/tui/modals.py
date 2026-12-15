@@ -4,9 +4,10 @@ from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.containers import Horizontal, Vertical
 from textual.screen import ModalScreen
-from textual.widgets import Button, Input, Label, Select, Static
+from textual.widgets import Button, Input, Label, Select, Static, TextArea
 
 from oyster_pki.domain.constants import RevocationReason
+from oyster_pki.domain.tls_constants import NOTE_MAX_CHARS
 from oyster_pki.tui.widgets import SecretBox, labeled
 
 
@@ -96,6 +97,38 @@ class RevokeModal(ModalScreen[RevocationReason | None]):
             self.dismiss(None)
             return
         self.dismiss(RevocationReason(str(self.query_one("#reason", Select).value)))
+
+    def action_cancel(self) -> None:
+        self.dismiss(None)
+
+
+class NoteModal(ModalScreen[str | None]):
+    """Edit the comment kept next to a certificate; Save returns the text, empty clears it."""
+
+    BINDINGS = [Binding("escape", "cancel", "Cancel")]
+
+    def __init__(self, slug: str, note: str) -> None:
+        super().__init__()
+        self._slug = slug
+        self._note = note
+
+    def compose(self) -> ComposeResult:
+        with Vertical(classes="dialog wide"):
+            yield Label(f"Note for {self._slug}", classes="title", markup=False)
+            yield TextArea(self._note, id="note")
+            yield Static(f"Up to {NOTE_MAX_CHARS} characters. Empty removes it.", classes="dim")
+            with Horizontal(classes="buttons"):
+                yield Button("Save", variant="primary", id="save")
+                yield Button("Cancel", id="cancel")
+
+    def on_mount(self) -> None:
+        self.query_one("#note", TextArea).focus()
+
+    def on_button_pressed(self, event: Button.Pressed) -> None:
+        if event.button.id == "save":
+            self.dismiss(self.query_one("#note", TextArea).text)
+        else:
+            self.dismiss(None)
 
     def action_cancel(self) -> None:
         self.dismiss(None)

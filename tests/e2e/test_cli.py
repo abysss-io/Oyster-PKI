@@ -338,3 +338,99 @@ def test_default_store_follows_platform(monkeypatch: pytest.MonkeyPatch, tmp_pat
 
     assert windows == tmp_path / "local" / "oyster" / "default"
     assert workspace.default_store_path() == tmp_path / "xdg" / "oyster" / "default"
+
+
+def test_named_vaults(store: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    assert run(["vaults", "create", "lab"]) == 0
+    assert run(["vaults", "create", "Bad Name"]) == EXIT_ERROR
+    assert run(["vault", "--vault", "lab", "seal", "acme-root-ca"]) == EXIT_ERROR
+    assert run(["vault", "unseal", "acme-root-ca"]) == 0
+    assert run(["vault", "-V", "lab", "seal", "acme-root-ca"]) == 0
+    assert run(["vault", "-V", "lab", "status"]) == 0
+    assert run(["vaults", "list"]) == 0
+    out = capsys.readouterr().out
+    assert "vault      lab" in out and "acme-root-ca" in out
+
+    assert run(["-y", "vaults", "delete", "lab"]) == EXIT_ERROR
+    assert run(["vault", "unseal", "acme-root-ca"]) == 0
+    assert run(["-y", "vaults", "delete", "lab"]) == 0
+    assert run(["vault", "-V", "lab", "list"]) == EXIT_ERROR
+    assert run(["-y", "vaults", "delete", "lab"]) == EXIT_ERROR
+
+
+def test_vault_records(
+    store: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    key = tmp_path / "id_ed25519"
+    key.write_bytes(b"PRIVATE KEY BYTES")
+    monkeypatch.setattr("sys.stdin", io.StringIO("hunter2-but-longer\n"))
+    add = ["vault", "record", "add", "Servers/db primary", "-u", "admin", "--url", "https://db"]
+    assert run([*add, "-t", "prod", "--secret-field", "PIN=4242", "--otp", "JBSWY3DPEHPK3PXP"]) == 0
+    assert run(["vault", "record", "show", "Servers/db primary"]) == 0
+    masked = capsys.readouterr().out
+    assert "admin" in masked and "hunter2" not in masked and "4242" not in masked
+
+    assert run(["vault", "record", "show", "Servers/db primary", "--reveal"]) == 0
+    assert "hunter2-but-longer" in capsys.readouterr().out
+    assert run(["vault", "record", "edit", "Servers/db primary", "--generate", "--url", ""]) == 0
+    assert run(["vault", "record", "attach", "Servers/db primary", str(key)]) == 0
+    assert run(["vault", "record", "history", "Servers/db primary"]) == 0
+    assert run(["vault", "record", "restore", "Servers/db primary", "2"]) == 0
+    assert run(["vault", "record", "password", "Servers/db primary"]) == 0
+    assert "hunter2-but-longer" in capsys.readouterr().out
+
+    assert run(["vault", "record", "otp", "Servers/db primary"]) == 0
+    assert run(["vault", "search", "prod admin"]) == 0
+    assert "Servers/db primary" in capsys.readouterr().out
+    assert run(["vault", "record", "edit", "Servers/db primary", "--rename", "DB/main"]) == 0
+    out_file = tmp_path / "out.key"
+    assert run(["vault", "record", "save-attachment", "DB/main", "id_ed25519", str(out_file)]) == 1
+    assert run(["vault", "record", "restore", "DB/main", "2"]) == 0
+    assert run(["vault", "record", "save-attachment", "DB/main", "id_ed25519", str(out_file)]) == 0
+    assert out_file.read_bytes() == b"PRIVATE KEY BYTES"
+    assert run(["vault", "record", "detach", "DB/main", "id_ed25519"]) == 0
+    assert run(["vault", "record", "edit", "DB/main", "--field", "bad"]) == EXIT_ERROR
+    assert run(["vault", "log", "-n", "10"]) == 0
+    assert "renamed" in capsys.readouterr().out
+    assert run(["vault", "generate", "--length", "32", "--no-symbols"]) == 0
+    assert run(["vault", "expired"]) == 0
+    assert run(["vault", "check"]) == 0
+
+
+def test_note_command_list_and_show(store: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    assert run(["-y", "server", "web.acme.lan"]) == 0
+    capsys.readouterr()
+
+    assert run(["note", "web-acme-lan"]) == 0
+    assert "No note" in capsys.readouterr().out
+    assert run(["note", "web-acme-lan", "owner: [bold]ops[/] team"]) == 0
+    assert run(["note", "web-acme-lan"]) == 0
+    assert "owner: [bold]ops[/] team" in capsys.readouterr().out
+
+    assert run(["list"]) == 0
+    listing = capsys.readouterr().out
+    assert "note" in listing and "owner:" in listing
+    assert run(["list", "--tree"]) == 0
+    assert "✎ owner:" in capsys.readouterr().out
+    assert run(["show", "web-acme-lan"]) == 0
+    assert "Note" in capsys.readouterr().out
+
+    assert run(["note", "web-acme-lan", "--clear"]) == 0
+    assert "cleared" in capsys.readouterr().out
+    assert run(["note", "missing"]) == EXIT_ERROR
+
+
+def test_vault_backup_verify_and_restore(
+    store: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    backups = tmp_path / "backups"
+    backups.mkdir()
+    assert run(["vault", "backup", str(backups)]) == 0
+    archive = next(backups.glob("oyster-vault-default-*.tar"))
+    assert_mode(archive, 0o600)
+    assert run(["vault", "verify-backup", str(archive)]) == 0
+    assert run(["vault", "restore", str(archive)]) == EXIT_ERROR
+    assert run(["vault", "restore", str(archive), "--as", "copy"]) == 0
+    assert run(["vault", "-V", "copy", "check"]) == 0
+    out = capsys.readouterr().out
+    assert "intact: vault default" in out and "vault copy restored" in out

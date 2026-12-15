@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 from PySide6.QtCore import QUrl
 from PySide6.QtGui import QDesktopServices
 
-from oyster_pki.domain.constants import RevocationReason
+from oyster_pki.domain.constants import KeyProtection, RevocationReason
 from oyster_pki.features.export.bundles import ExportResult
 from oyster_pki.features.inventory.db import CertRecord
 from oyster_pki.features.lifecycle.verify import VerifyReport
@@ -66,7 +66,18 @@ class CertActions:
         self.shell.start_new_ca(slug)
 
     def do_seal(self, slug: str) -> None:
-        self.shell.runner.run(lambda: self.shell.controller.toggle_seal(slug), self._changed)
+        controller = self.shell.controller
+        sealed = controller.workspace.record(slug).key_protection == KeyProtection.VAULT
+        into = None if sealed else self.pick_vault(f"Seal the key of {slug} in which vault?")
+        if not sealed and into is None:
+            return
+        self.shell.runner.run(lambda: controller.toggle_seal(slug, into), self._changed)
+
+    def pick_vault(self, question: str) -> str | None:
+        names = self.shell.controller.vaults()
+        if len(names) <= 1:
+            return names[0] if names else None
+        return self.shell.dialogs.choose("Choose vault", question, names)
 
     def do_folder(self, slug: str) -> None:
         QDesktopServices.openUrl(QUrl.fromLocalFile(str(self.shell.controller.export_folder(slug))))

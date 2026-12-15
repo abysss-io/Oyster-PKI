@@ -214,3 +214,20 @@ Button.copy {
 .guide-body {
     padding: 0 2;
 }
+
+AnalyseScreen .buttons Input {
+    width: 1fr;
+}
+
+AnalyseScreen #starttls {
+    width: 16;
+}
+
+AnalyseScreen #system {
+    width: auto;
+}
+
+AnalyseScreen .buttons Button {
+    margin-right: 0;
+    margin-left: 1;
+}

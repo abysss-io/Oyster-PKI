@@ -1,7 +1,7 @@
 [project]
 name = "oyster-pki"
-version = "0.7.0"
-description = "Oyster: open-source zero-trust PKI, private certificate authority (CA), mTLS certificate manager and encrypted vault. Offline CLI, TUI and desktop app for Linux and Windows."
+version = "0.9.0"
+description = "Oyster: open-source zero-trust PKI, private certificate authority (CA), mTLS certificate manager, certificate analyser and encrypted password vault. Offline CLI, TUI and desktop app for Linux and Windows."
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
@@ -98,7 +98,7 @@ ignore = ["S101"]
 max-complexity = 10
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S105", "S106", "S108", "S603", "S607"]
+"tests/**" = ["S105", "S106", "S107", "S108", "S603", "S607"]
 "scripts/**" = ["S105"]
 "src/oyster_pki/tui/**" = ["RUF012"]
 "src/oyster_pki/features/export/install_guide.py" = ["E501"]

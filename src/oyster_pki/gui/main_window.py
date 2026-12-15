@@ -26,6 +26,7 @@ from oyster_pki.gui.constants import (
     Page,
 )
 from oyster_pki.gui.dialogs import Dialogs
+from oyster_pki.gui.pages.analyse import AnalysePage
 from oyster_pki.gui.pages.certificates import CertificatesPage
 from oyster_pki.gui.pages.dashboard import DashboardPage
 from oyster_pki.gui.pages.guide import GuidePage
@@ -72,6 +73,7 @@ class MainWindow(QMainWindow):
             Page.CERTIFICATES: CertificatesPage(self),
             Page.ISSUE: IssuePage(self),
             Page.NEW_CA: NewCAPage(self),
+            Page.ANALYSE: AnalysePage(self),
             Page.VAULT: VaultPage(self),
             Page.GUIDE: GuidePage(self),
             Page.SETTINGS: SettingsPage(self),

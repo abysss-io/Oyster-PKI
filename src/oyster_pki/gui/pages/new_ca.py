@@ -165,12 +165,18 @@ class NewCAPage(BasePage):
         self.wanted_parent = None
         self.shell.refresh_all()
         roots = [o.record.slug for o in outcomes if o.record.role == CertRole.ROOT]
-        if not roots or not self.shell.controller.has_vault():
+        controller = self.shell.controller
+        names = controller.vaults()
+        into = names[0] if len(names) == 1 else None
+        if roots and len(names) > 1:
+            question = f"Seal the new root key ({', '.join(roots)}) in which vault?"
+            into = self.shell.dialogs.choose("Choose vault", question, names)
+        if not roots or into is None:
             self._report(outcomes, [])
             return
-        controller = self.shell.controller
         self.shell.runner.run(
-            lambda: controller.seal_new_roots(roots), lambda sealed: self._sealed(outcomes, sealed)
+            lambda: controller.seal_new_roots(roots, into),
+            lambda sealed: self._sealed(outcomes, sealed),
         )
 
     def _sealed(self, outcomes: list[IssueOutcome], sealed: list[str]) -> None:

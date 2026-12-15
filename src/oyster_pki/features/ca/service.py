@@ -26,7 +26,7 @@ from oyster_pki.features.issuance import (
     issue,
     unlock_ca,
 )
-from oyster_pki.features.vault.ca_keys import ca_key_entry, open_vault
+from oyster_pki.features.vault.ca_keys import ca_key_entry, open_key_vault
 
 ISSUING_ROLES = (CertRole.ISSUING_SERVER, CertRole.ISSUING_CLIENT)
 _DEFAULT_ISSUER_KEY = {
@@ -130,7 +130,7 @@ def offline_export(
         raise KeyUnavailableError(f"Key of {slug!r} is not held in the store")
     if vaulted and provider is None:
         raise KeyUnavailableError(f"Key of {slug!r} is sealed in the vault; unlock it first")
-    vault = open_vault(ws, provider) if vaulted and provider else None
+    vault = open_key_vault(ws, slug, provider) if vaulted and provider else None
     source = ws.store.key_path(record.role, slug)
     pem = vault.get(ca_key_entry(slug)) if vault else source.read_bytes()
     destination = _copy_out(ws, record.role, slug, target, pem)
@@ -139,6 +139,7 @@ def offline_export(
     else:
         shred(source)
     ws.db.set_key_protection(slug, KeyProtection.OFFLINE)
+    ws.db.set_key_vault(slug, None)
     ws.db.audit("offline-export", slug, str(destination))
     return destination
 

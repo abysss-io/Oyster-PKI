@@ -1,8 +1,11 @@
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from oyster_pki.domain.journal import JournalEvent
+from oyster_pki.domain.vault_backup import BACKUP_STAMP, backup_file_name
 from oyster_pki.gui.clipboard import copy_secret
 from oyster_pki.gui.dialogs import Field
 from oyster_pki.gui.widgets import Shell
@@ -10,9 +13,15 @@ from oyster_pki.gui.widgets import Shell
 if TYPE_CHECKING:
     from oyster_pki.gui.pages.vault import VaultPage
 
+JOURNAL_HEADERS = ["When", "Action", "Entry", "Detail"]
+
+
+def _stamp() -> str:
+    return datetime.now(timezone.utc).strftime(BACKUP_STAMP)
+
 
 class VaultCommands:
-    """Button handlers of the vault page; every vault access goes through the runner."""
+    """Vault-level button handlers; every vault access goes through the runner."""
 
     def __init__(self, shell: Shell, page: VaultPage) -> None:
         self.shell = shell
@@ -25,6 +34,9 @@ class VaultCommands:
         self.unlock()
 
     def create(self) -> None:
+        if self.page.exists or self.shell.controller.vaults():
+            self.new_vault()
+            return
         secret = self.shell.dialogs.ask_new_passphrase("Create vault")
         if secret is None:
             return
@@ -33,6 +45,77 @@ class VaultCommands:
             self._reload(f"Vault created; sealed: {', '.join(sealed) or 'no root keys'}")
 
         self.shell.runner.run(lambda: self.shell.controller.create_vault(secret), done)
+
+    def new_vault(self) -> None:
+        values = self.shell.dialogs.ask_fields(
+            "New vault",
+            [Field("name", "Vault name", placeholder="passwords")],
+            "Each vault has its own passphrase and unlock factors, e.g. one per root CA "
+            "or one for team passwords. Use a-z, 0-9 and '-'.",
+        )
+        secret = self.shell.dialogs.ask_new_passphrase("New vault") if values else None
+        if values is None or secret is None:
+            return
+        name = values["name"].strip()
+        self.shell.runner.run(
+            lambda: self.shell.controller.create_named_vault(name, secret),
+            lambda made: self._switched(f"Vault {made} created"),
+        )
+
+    def _switched(self, message: str) -> None:
+        self.page.unlocked = False
+        self.page.reset_entries()
+        self._reload(message)
+
+    def select_vault(self, name: str) -> None:
+        if not name or name == self.shell.controller.vault_name:
+            return
+        self.shell.controller.select_vault(name)
+        self.page.unlocked = False
+        self.page.reset_entries()
+        self.shell.refresh_all()
+
+    def delete_vault(self) -> None:
+        name = self.shell.controller.vault_name
+        question = f"Shred vault {name} and every entry in it? This cannot be undone."
+        if not self.shell.dialogs.confirm("Delete vault", question):
+            return
+
+        def done(deleted: str) -> None:
+            self.page.unlocked = False
+            self.page.reset_entries()
+            self.shell.refresh_all()
+            self.shell.notify(f"Vault {deleted} shredded")
+
+        self.shell.runner.run(self.shell.controller.delete_vault, done)
+
+    def backup(self) -> None:
+        name = self.shell.controller.vault_name
+        target = self.shell.dialogs.save_file("Back up vault", backup_file_name(name, _stamp()))
+        if target is None:
+            return
+        self.shell.runner.run(
+            lambda: self.shell.controller.vault_backup(target),
+            lambda info: self.shell.notify(f"Vault {name} backed up to {info.path}"),
+        )
+
+    def restore(self) -> None:
+        source = self.shell.dialogs.open_file("Restore a vault backup")
+        if source is None:
+            return
+        values = self.shell.dialogs.ask_fields(
+            "Restore vault",
+            [Field("name", "Restore as", placeholder="same name as in the backup")],
+            "The backup becomes a new vault; an existing vault is never replaced. "
+            "It opens with the passphrase and unlock factors it had when it was backed up.",
+        )
+        if values is None:
+            return
+        name = values["name"].strip() or None
+        self.shell.runner.run(
+            lambda: self.shell.controller.vault_restore(source, name),
+            lambda made: self._switched(f"Vault {made} restored"),
+        )
 
     def unlock(self) -> None:
         self.shell.runner.run(self.shell.controller.vault_view, self.page.show_entries)
@@ -114,3 +197,13 @@ class VaultCommands:
             self._reload(f"Sealed: {', '.join(sealed)}" if sealed else "No unsealed root keys")
 
         self.shell.runner.run(self.shell.controller.seal_all_roots, done)
+
+    def journal(self) -> None:
+        def done(events: list[JournalEvent]) -> None:
+            rows = [
+                [e.at[:19].replace("T", " "), e.action.value, e.entry, e.detail] for e in events
+            ]
+            title = f"Journal of vault {self.shell.controller.vault_name}"
+            self.shell.dialogs.show_table(title, JOURNAL_HEADERS, rows)
+
+        self.shell.runner.run(self.shell.controller.vault_journal, done)

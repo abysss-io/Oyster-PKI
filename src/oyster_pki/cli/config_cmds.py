@@ -18,7 +18,6 @@ from oyster_pki.cli.context import (
 from oyster_pki.domain.constants import (
     DEFAULT_PASSWORD_LENGTH,
     DEFAULT_UNLOCK_TTL_SECONDS,
-    VAULT_SLOT,
     HashAlgo,
     KeyAlgo,
     KeyProtection,
@@ -36,7 +35,8 @@ from oyster_pki.features.export.bundles import (
 )
 from oyster_pki.features.inventory.workspace import Workspace
 from oyster_pki.features.session.unlock import lock, unlock
-from oyster_pki.features.vault.container import Vault, vault_path
+from oyster_pki.features.vault.container import Vault
+from oyster_pki.features.vault.registry import vault_dir
 
 preset_app = typer.Typer(help="Named option sets: save once, reuse with --preset.")
 defaults_app = typer.Typer(help="Workspace defaults (asked once by init).")
@@ -54,8 +54,8 @@ def unlock_cmd(
     try:
         seconds = parse_ttl_seconds(ttl)
         passphrase = existing_passphrase("CA passphrase")
-        vault = _unlock_vault(ws, seconds)
-        unlocked = unlock(ws, keyring(), passphrase, seconds, ca, vault)
+        vaults = _unlock_vaults(ws, seconds)
+        unlocked = unlock(ws, keyring(), passphrase, seconds, ca, vaults)
         if not unlocked:
             console.print("[red]The passphrase did not unlock any CA.[/]")
             raise typer.Exit(1)
@@ -64,12 +64,14 @@ def unlock_cmd(
         ws.close()
 
 
-def _unlock_vault(ws: Workspace, seconds: int) -> Vault | None:
-    if not any(r.key_protection == KeyProtection.VAULT for r in ws.cas()):
-        return None
-    vault, vault_passphrase = Vault.open_session(vault_path(ws.root), provider())
-    keyring().store(VAULT_SLOT, vault_passphrase, seconds)
-    return vault
+def _unlock_vaults(ws: Workspace, seconds: int) -> dict[str, Vault]:
+    names = {ws.db.key_vault(r.slug) for r in ws.cas() if r.key_protection == KeyProtection.VAULT}
+    vaults: dict[str, Vault] = {}
+    for name in sorted(names):
+        vault, secret = Vault.open_session(vault_dir(ws.root, name), provider(), name)
+        keyring().store(vault.slot, secret, seconds)
+        vaults[name] = vault
+    return vaults
 
 
 def lock_cmd() -> None:

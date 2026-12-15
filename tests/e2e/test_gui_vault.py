@@ -164,3 +164,21 @@ def test_change_vault_passphrase(window: MainWindow, dialogs: FakeDialogs, qtbot
     settle(window, qtbot)
 
     assert [retry for _, retry in dialogs.asked] == [False, True] and page.unlocked
+
+
+def test_backup_then_restore_as_new_vault(
+    window: MainWindow, dialogs: FakeDialogs, qtbot: QtBot, tmp_path: Path
+) -> None:
+    page = _create(window, dialogs, qtbot)
+    archive = tmp_path / "vault.tar"
+    dialogs.paths = [archive]
+    page.vault_buttons["backup"].click()
+    settle(window, qtbot)
+    assert archive.is_file()
+
+    dialogs.paths = [archive]
+    dialogs.fields = [{"name": "copy"}]
+    page.restore_button.click()
+    settle(window, qtbot)
+    assert window.controller.vaults() == ["default", "copy"]
+    assert window.controller.vault_name == "copy" and not dialogs.errors

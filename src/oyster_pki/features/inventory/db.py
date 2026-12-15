@@ -7,10 +7,10 @@ from dataclasses import astuple, dataclass, fields
 from datetime import datetime, timezone
 from pathlib import Path
 
-from oyster_pki.domain.constants import CertRole, CertStatus, KeyProtection
+from oyster_pki.domain.constants import DEFAULT_VAULT, CertRole, CertStatus, KeyProtection
 from oyster_pki.domain.errors import AlreadyExistsError, NotFoundError
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 3
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS schema_version (version INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS certificates (
@@ -40,6 +40,10 @@ CREATE TABLE IF NOT EXISTS crl_numbers (issuer_slug TEXT PRIMARY KEY, number INT
 CREATE TABLE IF NOT EXISTS audit (
     id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, action TEXT NOT NULL,
     slug TEXT, detail TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS vault_keys (slug TEXT PRIMARY KEY, vault TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS cert_notes (
+    slug TEXT PRIMARY KEY, note TEXT NOT NULL, updated_at TEXT NOT NULL
 );
 CREATE TRIGGER IF NOT EXISTS audit_no_update BEFORE UPDATE ON audit
     BEGIN SELECT RAISE(ABORT, 'audit is append-only'); END;
@@ -115,6 +119,13 @@ class Database:
             row = conn.execute("SELECT version FROM schema_version").fetchone()
             if row is None:
                 conn.execute("INSERT INTO schema_version (version) VALUES (?)", (SCHEMA_VERSION,))
+            elif row[0] < SCHEMA_VERSION:
+                # Each step only adds a table (v2 vault_keys, v3 cert_notes); empty means default.
+                conn.execute("UPDATE schema_version SET version = ?", (SCHEMA_VERSION,))
+
+    @property
+    def schema_version(self) -> int:
+        return int(self._conn.execute("SELECT version FROM schema_version").fetchone()[0])
 
     def insert(self, record: CertRecord) -> None:
         try:
@@ -200,6 +211,16 @@ class Database:
                 "UPDATE certificates SET key_protection = ? WHERE slug = ?",
                 (protection.value, slug),
             )
+
+    def key_vault(self, slug: str) -> str:
+        row = self._conn.execute("SELECT vault FROM vault_keys WHERE slug = ?", (slug,)).fetchone()
+        return str(row[0]) if row else DEFAULT_VAULT
+
+    def set_key_vault(self, slug: str, vault: str | None) -> None:
+        with self.transaction() as conn:
+            conn.execute("DELETE FROM vault_keys WHERE slug = ?", (slug,))
+            if vault is not None and vault != DEFAULT_VAULT:
+                conn.execute("INSERT INTO vault_keys (slug, vault) VALUES (?, ?)", (slug, vault))
 
     def add_revocation(self, rev: Revocation) -> None:
         with self.transaction() as conn:

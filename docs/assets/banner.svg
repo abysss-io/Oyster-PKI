@@ -55,7 +55,7 @@
     <circle cx="22" cy="17" r="6" fill="#F87171"/>
     <circle cx="42" cy="17" r="6" fill="#FBBF24"/>
     <circle cx="62" cy="17" r="6" fill="#34D399"/>
-    <text x="226" y="22" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" fill="#7C84A3">oyster — offline</text>
+    <text x="226" y="22" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" fill="#7C84A3">oyster · offline</text>
     <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="15" fill="#D4D8E8">
       <text x="20" y="66" fill="#EEF0F8"><tspan fill="#A78BFA">$</tspan> oyster init --org Acme</text>
       <text x="20" y="94"><tspan fill="#34D399">✓</tspan><tspan x="40">root</tspan><tspan x="168">acme-root-ca</tspan></text>

@@ -46,7 +46,8 @@ from oyster_pki.domain.errors import InputError, VaultIntegrityError
 HEX_PATTERN = r"^[0-9a-f]+$"
 SHA256_HEX_LENGTH = 64
 KDF_NAME = "scrypt"
-_SEGMENT = r"[A-Za-z0-9][A-Za-z0-9._@+-]*"
+# Unicode letters and digits; inner spaces are fine (record titles), edges are not.
+_SEGMENT = r"[^\W_](?:[\w .@+-]*[\w.@+-])?"
 ENTRY_NAME_RE = re.compile(rf"^{_SEGMENT}(?:/{_SEGMENT})*$")
 CUSTODIAN_RE = r"^[A-Za-z0-9][A-Za-z0-9 ._@+-]*$"
 _FROZEN = ConfigDict(frozen=True, extra="forbid")
@@ -145,6 +146,27 @@ class VaultHeader(BaseModel):
         return self.split is not None or self.key_file_id is not None or self.totp is not None
 
 
+class Revision(BaseModel):
+    model_config = _FROZEN
+    object_id: str = Field(pattern=HEX_PATTERN, min_length=2 * VAULT_ID_BYTES)
+    size: int = Field(ge=0)
+    sha256: str = Field(pattern=HEX_PATTERN, min_length=SHA256_HEX_LENGTH)
+    saved_at: str
+    refs: tuple[str, ...] = ()
+
+
+class RecordInfo(BaseModel):
+    """Plain listing data of a record, kept in the (encrypted) index for search."""
+
+    model_config = _FROZEN
+    username: str = ""
+    url: str = ""
+    tags: tuple[str, ...] = ()
+    expires: str | None = None
+    otp: bool = False
+    attachments: int = 0
+
+
 class VaultEntry(BaseModel):
     model_config = _FROZEN
     object_id: str = Field(pattern=HEX_PATTERN, min_length=2 * VAULT_ID_BYTES)
@@ -153,6 +175,25 @@ class VaultEntry(BaseModel):
     sha256: str = Field(pattern=HEX_PATTERN, min_length=SHA256_HEX_LENGTH)
     created_at: str
     origin: str | None = Field(default=None, max_length=VAULT_MAX_ORIGIN_LENGTH)
+    updated_at: str | None = None
+    refs: tuple[str, ...] = ()
+    history: tuple[Revision, ...] = ()
+    info: RecordInfo | None = None
+
+    def revision(self, saved_at: str) -> Revision:
+        return Revision(
+            object_id=self.object_id,
+            size=self.size,
+            sha256=self.sha256,
+            saved_at=saved_at,
+            refs=self.refs,
+        )
+
+    def object_ids(self) -> set[str]:
+        ids = {self.object_id, *self.refs}
+        for old in self.history:
+            ids |= {old.object_id, *old.refs}
+        return ids
 
 
 class VaultIndex(BaseModel):
@@ -168,10 +209,14 @@ class VaultIndex(BaseModel):
         return value
 
     def with_entry(self, name: str, entry: VaultEntry) -> VaultIndex:
-        return VaultIndex(entries={**self.entries, name: entry})
+        return self.model_copy(update={"entries": {**self.entries, name: entry}})
 
     def without(self, name: str) -> VaultIndex:
-        return VaultIndex(entries={k: v for k, v in self.entries.items() if k != name})
+        kept = {k: v for k, v in self.entries.items() if k != name}
+        return self.model_copy(update={"entries": kept})
+
+    def object_ids(self) -> set[str]:
+        return {oid for entry in self.entries.values() for oid in entry.object_ids()}
 
 
 def check_entry_name(name: str, kind: VaultEntryKind) -> str:
@@ -217,7 +262,10 @@ def new_kdf() -> KdfParams:
 
 
 def encrypt_index(data_key: bytes, vault_id: str, index: VaultIndex) -> bytes:
-    return seal(data_key, index.model_dump_json().encode(), index_aad(vault_id))
+    # Defaults are left out so vaults that never use records stay readable by 0.7.
+    return seal(
+        data_key, index.model_dump_json(exclude_defaults=True).encode(), index_aad(vault_id)
+    )
 
 
 def decrypt_index(data_key: bytes, vault_id: str, blob: bytes) -> VaultIndex:

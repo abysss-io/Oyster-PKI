@@ -5,13 +5,11 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from oyster_pki.domain.constants import VAULT_SLOT
 from oyster_pki.domain.factors import Credentials
 from oyster_pki.features.inventory.workspace import Workspace
 from oyster_pki.features.session.keyring import KernelKeyring
 from oyster_pki.features.session.provider import SessionPassphrases
 from oyster_pki.features.vault import protection
-from oyster_pki.features.vault.ca_keys import open_vault
 from oyster_pki.features.vault.container import Vault
 from oyster_pki.features.vault.protection import Custodians, TotpEnrollment, read_key_file
 
@@ -49,15 +47,19 @@ class VaultSecurity:
     def workspace(self) -> Workspace:
         raise NotImplementedError
 
+    def _vault(self) -> Vault:
+        raise NotImplementedError
+
     def offer_factors(self, answer: FactorAnswer) -> None:
         self.passphrases.offer(credentials_from(answer))
 
     def _reprotect(self, change: Callable[[Vault], bytes | None]) -> None:
-        token = change(open_vault(self.workspace, self.passphrases))
-        self.keyring.remove(VAULT_SLOT)
-        self.passphrases.forget(VAULT_SLOT)
+        vault = self._vault()
+        token = change(vault)
+        self.keyring.remove(vault.slot)
+        self.passphrases.forget(vault.slot)
         if token is not None:
-            self.passphrases.remember(VAULT_SLOT, token)
+            self.passphrases.remember(vault.slot, token)
 
     def vault_change_passphrase(self, new_passphrase: str) -> None:
         self._reprotect(lambda vault: protection.set_passphrase(vault, new_passphrase))

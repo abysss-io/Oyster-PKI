@@ -22,7 +22,7 @@ from oyster_pki.gui.pages.certificates import SORT_ROLE, CertificatesPage, CertI
 from oyster_pki.gui.sidebar import ElidedLabel, workspace_name
 from oyster_pki.gui.widgets import label
 from tests.conftest import make_ws
-from tests.e2e.gui_support import FakeDialogs, dialogs, open_window
+from tests.e2e.gui_support import FakeDialogs, dialogs, open_window, settle
 
 __all__ = ["dialogs"]
 
@@ -172,3 +172,45 @@ def test_enable_copy_on_dashboard_table_and_selectable_labels(window: MainWindow
     plain = label("brand", "brand", selectable=False)
     assert not plain.textInteractionFlags() & Qt.TextInteractionFlag.TextSelectableByMouse
     assert isinstance(plain, QLabel)
+
+
+def test_note_editor_saves_shows_column_and_filters(window: MainWindow, qtbot: QtBot) -> None:
+    page = _certs(window)
+    note_column = page.tree.columnCount() - 1
+    assert page.tree.headerItem().text(note_column) == "Note"
+    assert not page.note.edit.isEnabled() or page.current_slug() is not None
+
+    root = next(i for i in page.items() if i.parent() is None)
+    slug = root.text(0)
+    page.select(slug)
+    assert page.note.edit.isEnabled() and not page.note.save.isEnabled()
+    page.note.edit.setPlainText("<b>owner</b>: ops\nsecond line")
+    assert page.note.save.isEnabled() and page.note.revert.isEnabled()
+    page.note.save.click()
+    settle(window, qtbot)
+
+    item = next(i for i in page.items() if i.text(0) == slug)
+    assert item.text(note_column) == "<b>owner</b>: ops…"
+    assert item.toolTip(note_column) == "<p>&lt;b&gt;owner&lt;/b&gt;: ops<br>second line</p>"
+    assert "note        <b>owner</b>: ops" in page.detail.toPlainText()
+    assert not page.note.save.isEnabled()
+
+    page.filter.setText("second LINE")
+    assert _visible(page) == {slug}
+    page.filter.clear()
+
+    page.note.edit.setPlainText("x" * 2001)
+    assert not page.note.save.isEnabled() and "too long" in page.note.count.text()
+    page.note.revert.click()
+    assert page.note.text() == "<b>owner</b>: ops\nsecond line"
+    page.note.edit.setPlainText("")
+    page.note.save.click()
+    settle(window, qtbot)
+    assert next(i for i in page.items() if i.text(0) == slug).text(note_column) == ""
+
+
+def test_note_tooltip_is_escaped() -> None:
+    from oyster_pki.gui.pages.cert_note import note_tooltip
+
+    assert note_tooltip('<img src="x">\nok') == "<p>&lt;img src=&quot;x&quot;&gt;<br>ok</p>"
+    assert note_tooltip("") == ""

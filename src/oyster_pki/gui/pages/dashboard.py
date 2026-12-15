@@ -83,7 +83,7 @@ class DashboardPage(BasePage):
         super().__init__()
         self.shell = shell
         self.values: dict[str, QLabel] = {}
-        self.posture: dict[str, QLabel] = {key: chip("—") for key in _POSTURE}
+        self.posture: dict[str, QLabel] = {key: chip("-") for key in _POSTURE}
         self.expiring = _expiry_table()
         self.no_expiry = label("Nothing expires in the next 30 days.", "muted")
         layout = page_layout(self)

@@ -12,9 +12,12 @@ Typical flow:
    password-protected bundle (.p12) you install on the device.
 4. "Browse" shows the whole tree: renew, verify, revoke, re-export or add sub-CAs.
 5. "Expiring soon" lists what needs renewal.
-6. "Certificate vault" holds root CA keys and other secrets in an encrypted vault.
+6. "Vaults" hold root CA keys, passwords, files and other secrets, encrypted; a workspace
+   can have several, each with its own passphrase.
+7. "Analyse" checks a server's certificate chain (host:port) or certificate files.
 
-Nothing leaves this machine. Copy the exported files to servers and devices yourself.
+Only Analyse connects to the network, and only when you ask. Copy the exported files to
+servers and devices yourself.
 Press F1 on any screen for help about that screen."""
 
 [new_server]
@@ -69,6 +72,7 @@ Select a certificate in the tree to see its details and act on it.
   [PQ]  quantum-safe (ML-DSA) key
   ✗     revoked
   ●     default issuer for new certificates
+  ✎     has a note (press n to read or edit it)
 
 Actions apply to the selected certificate only. Revoking a CA does not revoke what it
 issued, but clients that check the chain against the CRL will reject them."""
@@ -296,6 +300,15 @@ detail = """
 Use this when a bundle password was lost or a device needs reinstalling. The certificate
 itself does not change."""
 
+[note]
+title = "Note"
+brief = "A free-text comment kept next to the certificate: owner, where it runs, a ticket."
+detail = """
+Notes live in this workspace's database, never in the certificate, and survive renewal.
+Up to 2000 characters. The certificate list search also matches note text. Changing a
+note is recorded in the audit log (that it changed, not what it says).
+CLI: oyster note NAME "text", oyster note NAME to show it, --clear to remove it."""
+
 [use_default]
 title = "Set as default issuer"
 brief = "New server or client certificates will be issued by this CA unless you choose another."
@@ -309,8 +322,8 @@ Uses wl-copy (Wayland), xclip or xsel when available, otherwise the terminal cli
 history; clear it after use."""
 
 [vault]
-title = "Certificate vault"
-brief = "An encrypted vault for root CA keys, bundles, password sheets and other secrets."
+title = "Vaults"
+brief = "Encrypted vaults for root CA keys, passwords (records), files and other secrets."
 detail = """
 The vault lives in <workspace>/vault/. A random 256-bit data key encrypts every entry and
 the index of names with AES-256-GCM (authenticated: tampering is detected). The data key
@@ -321,8 +334,18 @@ Root CA keys are sealed into the vault by setup: the key file is overwritten and
 from the store. Issuing from or renewing a sealed CA asks for the vault passphrase and
 reads the key from the vault in memory only.
 
-Unlock (u) shows entries. From the CLI: oyster vault put/get/list/rm/put-secret,
-oyster vault seal/unseal <ca>, oyster vault passwd, oyster vault unlock --ttl 15m."""
+A workspace can have several vaults (oyster vaults create NAME), each with its own
+passphrase, unlock factors and journal. Records hold a username, password, URL, notes,
+tags, custom fields, a one-time code and attachments; editing keeps the old version.
+
+Back up a vault (b) into one encrypted .tar file without unlocking it; restore (r) turns
+a backup into a new vault and never replaces an existing one. The copy opens only with
+the vault's own passphrase and unlock factors.
+
+Keys: u unlock · a new record · Enter open a record · n new vault · j journal · k check ·
+s seal roots · b back up · r restore. From the CLI: oyster vault [-V NAME] record
+add/show/edit, search, log, put/get/list/rm, seal/unseal <ca>, passwd, unlock --ttl 15m,
+backup DIR, verify-backup FILE, restore FILE [--as NAME]."""
 
 [vault_check]
 title = "Check vault integrity"
@@ -369,3 +392,35 @@ The choice is remembered and applies at once; View → Theme does the same.
 Vault security: change the vault passphrase, split it between custodians (any M of N unlock
 together), require a key file, or pair an authenticator app. Pairing shows a QR code to scan
 with your phone, plus the key to type in by hand; recovery codes are shown once."""
+
+[analyse]
+title = "Analyse certificates"
+brief = "Validate a server's TLS chain, or inspect certificates, keys and CSRs from files."
+detail = """
+Server: enter host, host:port or a URL. Oyster opens a TLS connection (after a STARTTLS
+upgrade for SMTP, IMAP, POP3, FTP or PostgreSQL if chosen), reads every certificate the
+server sends, and checks the chain against this workspace's roots and, unless turned off,
+the system's root store. This is the only feature that connects to the network, and only
+when you ask.
+
+Local file: PEM, DER, PKCS#7 (.p7b), PKCS#12 (.p12/.pfx) or a CSR. A private key in the
+same file is matched against the certificate. Nothing leaves the machine.
+
+The chain is drawn leaf first; click a certificate for every field, its extensions and
+its PEM. Findings cover trust, expiry, host name, key and signature strength, CA flags,
+chain order, duplicates, key usage, lifetime, Certificate Transparency (SCTs) and
+OCSP Must-Staple.
+  ✗  problem     !  warning     i  note     ✓  passed
+
+Servers also get a security grade, A+ to F. Each finding can cap it: TLS 1.0/1.1 or no
+forward secrecy caps it at B, RC4/3DES at C, an untrusted, expired, mismatched or revoked
+certificate fails it. A+ needs TLS 1.3 and HSTS of at least 180 days.
+  Protocols         TLS 1.0 to 1.3 are each tried on the same address
+  Cipher suite      key exchange, authentication, encryption and integrity rated
+  Deep cipher scan  also offers NULL, anonymous, export, RC4, 3DES, static-RSA and CBC
+  Read HSTS         one HTTP HEAD request to the same address (port 443 or HTTP ALPN)
+  Check revocation  asks the OCSP responder, then the CRL, named in the certificate;
+                    this is the only check that contacts another host (the CA)
+Checks this system's OpenSSL cannot make (for example RC4) show as "not tested" and are
+counted next to the grade; they never count as passed. Stapled OCSP responses and the
+key-exchange group cannot be read by Python's TLS library, so they are not reported."""

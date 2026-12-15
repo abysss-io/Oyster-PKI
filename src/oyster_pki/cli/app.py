@@ -12,13 +12,16 @@ from rich.markup import escape
 
 from oyster_pki import __version__, brand
 from oyster_pki.cli import (
+    analyse_cmds,
     ca_cmds,
     config_cmds,
     info_cmds,
     leaf_advanced,
     leaf_cmds,
     lifecycle_cmds,
+    note_cmds,
     vault_cmds,
+    vaults_cmds,
 )
 from oyster_pki.cli.context import err_console, state
 from oyster_pki.domain.constants import ENV_STORE, EXIT_ERROR
@@ -88,6 +91,7 @@ app.command("unlock", rich_help_panel=_EVERYDAY)(config_cmds.unlock_cmd)
 app.command("tui", rich_help_panel=_EVERYDAY)(_tui)
 app.command("gui", rich_help_panel=_EVERYDAY)(_gui)
 app.command("show", rich_help_panel=_MANAGE)(lifecycle_cmds.show)
+app.command("note", rich_help_panel=_MANAGE)(note_cmds.note_cmd)
 app.command("verify", rich_help_panel=_MANAGE)(lifecycle_cmds.verify_cmd)
 app.command("lock", rich_help_panel=_MANAGE)(config_cmds.lock_cmd)
 app.command("use", rich_help_panel=_MANAGE)(config_cmds.use_cmd)
@@ -95,6 +99,8 @@ app.command("doctor", rich_help_panel=_MANAGE)(lifecycle_cmds.doctor_cmd)
 app.command("audit", rich_help_panel=_MANAGE)(lifecycle_cmds.audit_cmd)
 app.command("algorithms", rich_help_panel=_MANAGE)(info_cmds.algorithms_cmd)
 app.add_typer(vault_cmds.vault_app, name="vault", rich_help_panel=_EVERYDAY)
+app.add_typer(vaults_cmds.vaults_app, name="vaults", rich_help_panel=_EVERYDAY)
+app.add_typer(analyse_cmds.analyse_app, name="analyse", rich_help_panel=_EVERYDAY)
 app.add_typer(config_cmds.preset_app, name="preset", rich_help_panel=_MANAGE)
 app.add_typer(config_cmds.defaults_app, name="defaults", rich_help_panel=_MANAGE)
 app.add_typer(ca_cmds.ca_app, name="ca", rich_help_panel=_ADVANCED)

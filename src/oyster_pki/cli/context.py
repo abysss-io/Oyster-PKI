@@ -11,6 +11,7 @@ from rich.console import Console
 
 from oyster_pki.cli.factor_prompt import ask_factors
 from oyster_pki.domain.constants import (
+    DEFAULT_VAULT,
     ENV_ISSUER_PASSPHRASE,
     ENV_P12_PASSWORD,
     ENV_PASSPHRASE,
@@ -31,6 +32,7 @@ class State:
     store: Path | None = None
     assume_yes: bool = False
     passphrases: SessionPassphrases | None = None
+    vault: str = DEFAULT_VAULT
 
     @property
     def root(self) -> Path:

@@ -95,6 +95,7 @@ QLabel[role="brand"] {{ font-size: {FONT_HEADING + 4}px; font-weight: 800; }}
 QLabel[role="caption"] {{ color: {t.muted}; font-size: {FONT_CAPTION}px; }}
 QLabel[role="section"] {{ color: {t.muted}; font-size: {FONT_CAPTION - 1}px; font-weight: 700;
   padding: {SPACE_M}px {SPACE_M}px {SPACE_XS}px {SPACE_M}px; }}
+QLabel[role="overline"] {{ color: {t.muted}; font-size: {FONT_CAPTION - 1}px; font-weight: 700; }}
 QLabel[role="muted"] {{ color: {t.muted}; }}
 QLabel[role="lead"] {{ font-size: {FONT_HEADING}px; font-weight: 600; }}
 QLabel[role="stat"] {{ font-size: {FONT_STAT}px; font-weight: 700; }}
@@ -234,6 +235,14 @@ QPushButton[role="nav"]:hover {{ background: {alpha(t.accent, HOVER_TINT)}; }}
 QPushButton[role="nav"]:checked {{ background: {t.selection}; color: {t.accent};
   font-weight: 600; border-left: 3px solid {t.accent}; }}
 QPushButton[role="nav"]:focus {{ border: 2px solid {t.focus}; }}
+QFrame[role="chain-node"] {{ background: {t.surface_alt}; border: 1px solid {t.border};
+  border-radius: {RADIUS}px; }}
+QFrame[role="chain-node"]:hover {{ border-color: {t.accent}; }}
+QFrame[role="chain-node"][selected="true"] {{ background: {t.selection};
+  border: 2px solid {t.accent}; }}
+QFrame[role="chain-node"]:focus {{ border: 2px solid {t.focus}; }}
+QFrame[role="tile"] {{ background: {t.surface_alt}; border: 1px solid {t.border};
+  border-radius: {RADIUS}px; }}
 """
 
 
@@ -242,6 +251,9 @@ def _chips(t: Tokens) -> str:
   border: 1px solid {alpha(color, 0.45)}; border-radius: {CHIP_RADIUS}px;
   padding: 2px {SPACE_S + 2}px; font-size: {FONT_CAPTION}px; font-weight: 600; }}
 QLabel[stat="{name}"] {{ color: {color}; }}
+QLabel[grade="{name}"] {{ color: {color}; background: {alpha(color, CHIP_TINT)};
+  border: 2px solid {color}; border-radius: {RADIUS_L}px; font-size: {FONT_STAT}px;
+  font-weight: 800; padding: {SPACE_S}px; }}
 """ for name, color in _semantic(t).items()]
     muted = f"""QLabel[chip="muted"] {{ color: {t.muted}; background: {t.surface_alt};
   border: 1px solid {t.border}; border-radius: {CHIP_RADIUS}px; padding: 2px {SPACE_S + 2}px;

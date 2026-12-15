@@ -67,10 +67,16 @@ def size_text(size: int) -> str:
 
 
 def entry_row(name: str, entry: VaultEntry) -> list[str]:
+    info = entry.info
+    username, url = (info.username, info.url) if info else ("", entry.origin or "")
+    changed = (entry.updated_at or entry.created_at)[:10]
+    return [name, entry.kind.value, username, url, changed]
+
+
+def entry_summary(entry: VaultEntry) -> list[tuple[str, str]]:
     return [
-        name,
-        entry.kind.value,
-        size_text(entry.size),
-        entry.created_at[:10],
-        entry.origin or "",
+        ("Kind", entry.kind.value),
+        ("Size", size_text(entry.size)),
+        ("Added", entry.created_at[:19].replace("T", " ")),
+        ("Origin", entry.origin or "-"),
     ]

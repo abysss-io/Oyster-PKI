@@ -4,6 +4,41 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-15
+
+### Added
+- **Security grade** for `oyster analyse url`, the desktop Analyse page and the TUI: A+ to F, with the reasons each finding capped it. TLS 1.0/1.1 or no forward secrecy caps at B, RC4/3DES at C; an untrusted, expired, mismatched or revoked certificate fails; A+ needs TLS 1.3 and HSTS of 180+ days.
+- **Protocol scan**: TLS 1.0, 1.1, 1.2 and 1.3 are each tried on the analysed address.
+- **Cipher-suite rating**: the negotiated suite is split into key exchange (forward secrecy), authentication, encryption (AEAD, CBC, RC4, 3DES, NULL, key size) and integrity, each rated; both OpenSSL and TLS 1.3 names are understood.
+- `--deep`: also offers NULL, anonymous, export, RC4, 3DES, static-RSA and CBC cipher groups and reports which ones the server accepts.
+- **HSTS** and **ALPN/HTTP/2**: one `HEAD /` request to the same address reads Strict-Transport-Security (`--no-http` skips it).
+- `--revocation` (also on `analyse file`): asks the OCSP responder named in the leaf, verifying the responder signature (issuer or delegated OCSP signer), serial and freshness, then falls back to the CRL (signature and freshness checked). Only `http`/`https` URLs are fetched, with size limits and timeouts.
+- **Certificate Transparency** (embedded SCTs; a warning for publicly trusted certificates without them) and **OCSP Must-Staple** findings.
+- Checks the local OpenSSL cannot make are reported as *not tested*, counted next to the grade, and never count as passed.
+- **Vault backup and restore**: `oyster vault backup DIR|FILE.tar` copies a vault, still encrypted, into one owner-only file with a SHA-256 manifest (no passphrase needed); `oyster vault verify-backup FILE` checks it; `oyster vault restore FILE [--as NAME]` restores it as a new vault and never replaces an existing one. Also **Back up…** / **Restore…** on the desktop Vault page and `b` / `r` in the TUI.
+- **Certificate notes**: `oyster note NAME "text"` (show without text, `--clear` to remove); notes appear in `show`, `list` (a note column) and `list --tree`, in the desktop app (a Note column, an icon next to the name, an editor under the details, search matches notes) and in the TUI (`n` on the browse screen, ✎ in the tree). Changes are audited without the note text.
+
+### Changed
+- The workspace database moves to schema 3 (a `cert_notes` table); it is migrated on open.
+- Analyse now opens more than two connections to the target (one per protocol and, with `--deep`, per cipher group), each with a 5 s timeout.
+- Section titles on the desktop Analyse result are aligned with their content.
+
+## [0.8.0] - 2026-12-12
+
+### Added
+- **Several vaults per workspace.** `oyster vaults create|list|delete` and `oyster vault --vault/-V NAME …`; each vault has its own passphrase, unlock factors, session and journal. CA keys can be sealed into any vault (`--seal-into` on `ca add-hierarchy`, `ca create-root` and `ca offline-import`); Oyster remembers which vault holds each key. The desktop app has a vault picker with New/Delete vault, and the TUI a vault selector and a New vault dialog.
+- **Password-manager records.** KeePassXC-style entries with username, password, URL, notes, tags, custom and protected fields, a TOTP one-time code (base32 or `otpauth://`), an expiry date and file attachments; the last 10 versions are kept and can be restored. `oyster vault record add|edit|show|password|otp|attach|detach|save-attachment|history|restore`, `vault search`, `vault generate`, `vault expired`.
+- **Vault journal.** An encrypted log of every change (created, updated, renamed, restored, deleted, extracted, protection); `oyster vault log`, **Journal** in the desktop app, `j` in the TUI.
+- Desktop vault page redesign: group tree, search, a details panel with copy/reveal, a live one-time code, attachments and history tabs, and a record editor with a password generator and strength meter. TUI: search, a record view (copy username, password or code; reveal) and a record editor with a generator.
+- **Analyse.** `oyster analyse url HOST[:PORT]` (optionally `--starttls smtp|imap|pop3|ftp|postgres`, `--sni`, `--no-system`, `--json`, `--details`) fetches a server's chain and checks trust against the workspace roots and the system store, host name, expiry, key and signature strength, CA flags, chain order, duplicates, key usage, lifetime and TLS version. `oyster analyse file` does the same offline for PEM, DER, PKCS#7, PKCS#12 and CSR files and matches a private key to its certificate. The desktop app's **Analyse** page draws the chain as clickable cards with fields, extensions and PEM; the TUI shows it as a tree (`n` on the home screen).
+
+### Changed
+- The workspace database moves to schema 2 (a `vault_keys` table); it is migrated on open.
+- Desktop shortcuts: Analyse is `Ctrl+5`, so Vault, Guide and Settings move to `Ctrl+6` … `Ctrl+8`.
+- Sidebar groups are now *PKI* (Dashboard, Certificates, Issue, New CA), *Tools* (Analyse, Vault) and *App* (Guide, Settings); the page list scrolls in short windows so the session box always stays whole.
+- The vault index format gains optional fields (history, attachments, record info); vaults without records are written exactly as before and still open in 0.7.
+- Analyse is the first feature that opens a network connection: outbound, only to the address you enter, only when you ask.
+
 ## [0.7.0] - 2026-12-09
 
 First public release of Oyster by [ABYSSS](https://abysss.io).

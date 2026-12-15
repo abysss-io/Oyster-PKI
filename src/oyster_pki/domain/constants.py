@@ -88,6 +88,41 @@ class VaultEntryKind(str, Enum):
     FILE = "file"
     SECRET = "secret"  # noqa: S105 - entry kind label
     CA_KEY = "ca-key"
+    RECORD = "record"
+    ATTACHMENT = "attachment"
+
+
+class JournalAction(str, Enum):
+    CREATED = "created"
+    UPDATED = "updated"
+    DELETED = "deleted"
+    RENAMED = "renamed"
+    RESTORED = "restored"
+    EXTRACTED = "extracted"
+    PROTECTION = "protection"
+
+
+class Severity(str, Enum):
+    ERROR = "error"
+    WARNING = "warning"
+    INFO = "info"
+    OK = "ok"
+
+
+class StartTls(str, Enum):
+    NONE = "none"
+    SMTP = "smtp"
+    IMAP = "imap"
+    POP3 = "pop3"
+    FTP = "ftp"
+    POSTGRES = "postgres"
+
+
+class PasswordStrength(str, Enum):
+    POOR = "poor"
+    WEAK = "weak"
+    GOOD = "good"
+    EXCELLENT = "excellent"
 
 
 class RevocationReason(str, Enum):
@@ -140,6 +175,9 @@ EXPORTS_DIR = "exports"
 ARCHIVE_DIR = "archive"
 DEFAULT_WORKSPACE = "default"
 VAULT_DIR = "vault"
+VAULTS_DIR = "vaults"
+DEFAULT_VAULT = "default"
+VAULT_NAME_MAX = 32
 VAULT_HEADER_FILE = "vault.json"
 VAULT_INDEX_FILE = "index.bin"
 VAULT_OBJECTS_DIR = "objects"
@@ -158,6 +196,7 @@ VAULT_FORMAT = "oyster-vault"
 VAULT_VERSION = 1
 VAULT_SLOT = ":vault"  # ':' cannot appear in a CA slug, so the cache slot never collides
 VAULT_LABEL = "vault passphrase"
+VAULT_SLOT_SEPARATOR = ":"
 VAULT_KEY_BYTES = 32
 VAULT_SALT_BYTES = 16
 VAULT_ID_BYTES = 16
@@ -191,8 +230,47 @@ TOTP_ISSUER = "Oyster"
 RECOVERY_CODE_COUNT = 8
 RECOVERY_CODE_GROUP = 5
 RECOVERY_CODE_GROUPS = 2
+VAULT_JOURNAL_FILE = "journal.bin"
+VAULT_JOURNAL_MAX = 2000
+VAULT_HISTORY_MAX = 10
+RECORD_TEXT_MAX = 1024
+RECORD_NOTES_MAX = 65_536
+RECORD_FIELDS_MAX = 64
+RECORD_TAGS_MAX = 32
+RECORD_TAG_MAX = 48
+RECORD_ATTACHMENTS_MAX = 64
+OTP_ALGORITHMS = ("SHA1", "SHA256", "SHA512")
+OTP_DIGITS_RANGE = (6, 8)
+OTP_PERIOD_RANGE = (15, 120)
+GENERATOR_MIN_LENGTH = 8
+GENERATOR_MAX_LENGTH = 128
+GENERATOR_SYMBOLS = "!#$%&*+-.:=?@^_~"
+GENERATOR_AMBIGUOUS = "Il1O0o"
+STRENGTH_POOR_BELOW_BITS = 40
+STRENGTH_WEAK_BELOW_BITS = 75
+STRENGTH_GOOD_BELOW_BITS = 100
 CA_KEY_ENTRY_PREFIX = "ca-key/"
 CA_KEY_ARCHIVE_SEPARATOR = "@"
 
 EXIT_ERROR = 1
 EXIT_EXPIRING = 3
+
+ANALYSE_DEFAULT_PORT = 443
+ANALYSE_TIMEOUT_SECONDS = 10.0
+ANALYSE_EXPIRY_WARN_DAYS = 30
+ANALYSE_MAX_CHAIN = 12
+ANALYSE_READ_BYTES = 4096
+STARTTLS_MAX_LINES = 64
+ANALYSE_MAX_FILE_BYTES = 4 * 1024 * 1024
+AIA_MAX_BYTES = 64 * 1024
+PUBLIC_TLS_MAX_DAYS = 398
+RSA_MIN_BITS = 2048
+RSA_STRONG_BITS = 3072
+EC_MIN_BITS = 256
+STARTTLS_PORTS = {
+    StartTls.SMTP: 587,
+    StartTls.IMAP: 143,
+    StartTls.POP3: 110,
+    StartTls.FTP: 21,
+    StartTls.POSTGRES: 5432,
+}

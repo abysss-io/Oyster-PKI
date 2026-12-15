@@ -12,10 +12,13 @@ pytest.importorskip("pytestqt")
 from pytestqt.qtbot import QtBot
 
 from oyster_pki.domain.factors import UnlockPolicy
+from oyster_pki.domain.records import Record
+from oyster_pki.facade.vault_records import RecordForm
 from oyster_pki.facade.vault_security import FactorAnswer, SplitAnswer
 from oyster_pki.features.vault.protection import TotpEnrollment
 from oyster_pki.gui.dialogs import Dialogs, Field
 from oyster_pki.gui.main_window import MainWindow
+from oyster_pki.gui.record_types import RecordTools
 
 WAIT_MS = 30_000
 
@@ -40,6 +43,10 @@ class FakeDialogs(Dialogs):
     splits: list[SplitAnswer | None] = field(default_factory=list)
     totp_codes: list[Callable[[str], str] | None] = field(default_factory=list)
     recovery_codes: list[list[str]] = field(default_factory=list)
+    record_forms: list[Callable[[str, Record | None], RecordForm | None]] = field(
+        default_factory=list
+    )
+    tables: list[tuple[str, list[str], list[list[str]]]] = field(default_factory=list)
 
     def __post_init__(self) -> None:
         super().__init__(None)
@@ -85,6 +92,16 @@ class FakeDialogs(Dialogs):
 
     def show_recovery_codes(self, codes: list[str]) -> None:
         self.recovery_codes.append(codes)
+
+    def ask_record(self, name: str, record: Record | None, tools: RecordTools) -> RecordForm | None:
+        answer = self.record_forms.pop(0) if self.record_forms else None
+        form = answer(name, record) if answer else None
+        if form is not None:
+            tools[2](form)
+        return form
+
+    def show_table(self, title: str, headers: list[str], rows: list[list[str]]) -> None:
+        self.tables.append((title, headers, rows))
 
     def open_file(self, title: str) -> Path | None:
         return self.paths.pop(0) if self.paths else None

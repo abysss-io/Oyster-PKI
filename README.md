@@ -2,7 +2,7 @@
 
 <img src="docs/assets/banner.svg" alt="Oyster: Zero-Trust PKI, private CA and mTLS manager with an encrypted vault, by ABYSSS" width="100%">
 
-# Oyster — Zero-Trust PKI, Private CA &amp; mTLS Manager with Encrypted Vault
+# Oyster: Zero-Trust PKI, Private CA &amp; mTLS Manager with Encrypted Vault
 
 <p>
   <a href="https://github.com/abysss-io/Oyster-PKI/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/abysss-io/Oyster-PKI/actions/workflows/ci.yml/badge.svg"></a>
@@ -16,7 +16,7 @@
 
 **Oyster is an open-source, offline PKI toolkit: run your own private certificate authority (CA) and issue TLS server and mTLS client certificates for zero-trust networks.**<br>
 Root CA → intermediate → issuing CAs → server and client certificates, with the root key sealed in an AES-256-GCM vault.
-CLI, terminal UI and desktop app for Linux and Windows. No daemon, no network, no cloud.
+CLI, terminal UI and desktop app for Linux and Windows. No daemon, no cloud, no telemetry.
 
 [Website](https://abysss.io/tools) ·
 [Use cases](#use-cases) ·
@@ -41,12 +41,14 @@ Zero-trust networking means every service and every client proves its identity w
 | | |
 |---|---|
 | 🛡️ **Vault by default** | `oyster init` seals the root CA key in an AES-256-GCM vault behind an scrypt-hardened passphrase. Bundles, password sheets and API tokens can go in too. |
+| 🗝️ **Password manager built in** | KeePassXC-style records (username, password, URL, notes, tags, custom fields, one-time codes, attachments), version history, an encrypted change journal, and several vaults, each with its own passphrase. |
+| 🔍 **Analyse any certificate** | Point it at `host:port` (or SMTP/IMAP/POP3/FTP/PostgreSQL with STARTTLS) to fetch and validate the chain and get an **A+ to F security grade** for its protocols, cipher suite, HSTS and revocation; or open PEM, DER, PKCS#7, PKCS#12 and CSR files. |
 | 🔐 **Split passphrase and MFA** | Optionally require any M of N custodians (Shamir secret sharing), a key file on removable media, and an authenticator code to open the vault. |
 | ⚡ **Two commands for daily work** | `oyster server api.lan 10.0.0.5` and `oyster client alice@lan` issue and export in one step: deploy folder with `INSTALL.md`, or a password-protected `.p12`. |
 | 🧭 **Correct PKI out of the box** | Path lengths, name constraints, EKU-scoped issuing CAs, CRLs, chain verification, and refusal to issue from expired or revoked CAs. |
 | 🔮 **Quantum-safe when you want it** | ML-DSA (FIPS 204) certificates and hybrid `X25519MLKEM768` TLS snippets, side by side with classical ECDSA. |
 | 🖥️ **CLI, TUI and desktop app** | Scriptable CLI with tab completion, a terminal UI, and a Qt desktop app for Linux and Windows. All three share one core. |
-| 📴 **Offline** | No server, no telemetry, no network access. Copy files to servers and devices yourself. |
+| 📴 **Offline** | No server, no telemetry. The only connections Oyster ever makes are the ones you ask for in **Analyse**. Copy files to servers and devices yourself. |
 
 <div align="center">
 <img src="docs/assets/hierarchy.svg" alt="Hierarchy: the root CA lives in the encrypted vault and signs an intermediate, which signs a server CA and a client CA. They issue server certificates and mTLS client bundles." width="88%">
@@ -99,6 +101,8 @@ oyster gui                           # …or in the desktop app (oyster-gui, or 
 
 Every workspace has an encrypted vault. The root CA key is sealed into it during `init`: the key file is overwritten and removed, and the root keeps working because Oyster reads the key from the vault in memory when it needs to sign.
 
+The vault is also a password manager, and a workspace can have several vaults, each with its own passphrase and unlock factors: keep team passwords apart from root keys, or give every root CA its own vault.
+
 ```bash
 oyster vault status                         # where it is, cipher, which CAs are sealed
 oyster vault list                           # entries (asks for the vault passphrase)
@@ -107,10 +111,15 @@ echo "$TOKEN" | oyster vault put-secret ci/deploy-token
 oyster vault get ci/deploy-token --stdout   # or: --to ~/out/ (written 0600)
 oyster vault seal acme-intermediate-ca      # seal any CA key; unseal to restore it
 oyster vault check                          # decrypt + checksum every entry
+oyster vault backup /media/usb              # one encrypted .tar copy, no passphrase needed
+oyster vault restore vault.tar --as old     # restore as a new vault (never overwrites)
 oyster vault unlock --ttl 15m               # cache the passphrase in the kernel keyring
 oyster vault split -c alice -c bob -c carol -t 2   # any 2 of 3 custodians unlock together
 oyster vault key-file add /media/usb/vault.oysterkey  # require a key file too
 oyster vault totp enable                    # and a code from an authenticator app
+oyster vaults create team                   # another vault with its own passphrase
+oyster vault -V team record add Web/github -u acme-bot --generate --otp "$OTPAUTH_URI"
+oyster vault -V team record show Web/github --reveal   # history, attach, search, log …
 ```
 
 <div align="center">
@@ -118,6 +127,38 @@ oyster vault totp enable                    # and a code from an authenticator a
 </div>
 
 A sealed root key is still PKCS#8-encrypted inside the vault, so an attacker needs **both** passphrases. Tampered, truncated or swapped files are detected. File names reveal nothing. Read [docs/vault.md](docs/vault.md) for the unlock factors, format, threat model and backup advice.
+
+## Analyse certificates
+
+```bash
+oyster analyse url example.com                  # chain, trust, grade, protocols, cipher, HSTS
+oyster analyse url example.com --deep --revocation   # + weak cipher groups, OCSP/CRL status
+oyster analyse url mail.example.com --starttls smtp -d    # every field and extension
+oyster analyse url 10.0.0.5:8443 --sni api.lan --no-system --json   # trust only your own roots
+oyster analyse file bundle.p12 --password --host api.lan  # also matches the key to the cert
+```
+
+Findings cover trust (your workspace roots and the system store, checked by an RFC 5280 verifier and by the platform's TLS stack), expiry, host name, weak keys and signatures, CA flags, chain order, duplicates and extra roots, key usage, lifetime, Certificate Transparency (SCTs) and OCSP Must-Staple. Servers also get a **security grade from A+ to F**:
+
+| Check | How |
+|---|---|
+| Protocols | TLS 1.0, 1.1, 1.2 and 1.3 are each tried on the same address |
+| Cipher suite | Key exchange (forward secrecy), authentication, encryption (AEAD, CBC, RC4, 3DES, NULL) and integrity, each rated |
+| `--deep` | Also offers NULL, anonymous, export, RC4, 3DES, static-RSA and CBC cipher groups |
+| HSTS | One `HEAD /` request to the same address (port 443 or an HTTP ALPN); `--no-http` skips it |
+| `--revocation` | Asks the OCSP responder named in the leaf (signature, freshness and serial checked), then its CRL; the only check that contacts another host |
+
+TLS 1.0/1.1 or no forward secrecy caps the grade at B, RC4 or 3DES at C, and an untrusted, expired, mismatched or revoked certificate fails it; A+ needs TLS 1.3 and HSTS of at least 180 days. Checks the local OpenSSL cannot make (RC4 and export suites on OpenSSL 3, for example) are reported as *not tested* and never count as passed. Python's TLS library cannot read stapled OCSP responses or the key-exchange group, so those are not reported. Exit code 1 means a problem was found. The desktop app shows the grade, protocol chips and a tile per cipher-suite part above the chain; the TUI and `--json` include the same data.
+
+## Certificate notes
+
+```bash
+oyster note api-acme-lan "nginx on web-1 · owner: ops · ticket OPS-142"
+oyster note api-acme-lan            # show it;  --clear removes it
+oyster list                         # a note column appears once any certificate has a note
+```
+
+Every certificate can carry a free-text note (up to 2000 characters) kept in the workspace database. It survives renewal, shows in `show`, `list` and `list --tree`, in the desktop app's **Note** column and editor, and in the TUI (`n` on the browse screen). The search box also matches notes. The audit log records that a note changed, never its text.
 
 ## Desktop app
 
@@ -133,8 +174,8 @@ The desktop app is for when you would rather click than type. First run walks yo
 <td width="50%"><img src="docs/assets/gui-issue-light.png" alt="Issue page in the light theme: server certificate form with a preview of the resolved settings"></td>
 </tr>
 <tr>
-<td width="50%"><img src="docs/assets/gui-vault-dark.png" alt="Vault page: overview, security factors (split passphrase, key file, authenticator) and entries"></td>
-<td width="50%"><img src="docs/assets/gui-guide-dark.png" alt="Guide page: searchable topics and the welcome section"></td>
+<td width="50%"><img src="docs/assets/gui-vault-dark.png" alt="Vault page: vault picker, group tree, entries and the details of a password record"></td>
+<td width="50%"><img src="docs/assets/gui-analyse-dark.png" alt="Analyse page: a certificate chain drawn as linked cards from leaf to root, findings and certificate details"></td>
 </tr>
 </table>
 
@@ -166,7 +207,7 @@ Every value is asked once and remembered, derived from context, or defaulted. Se
 
 | Everyday | Manage | Advanced |
 |---|---|---|
-| `init` `server` `client` `list [--tree]` `expiry` `renew` `revoke` `unlock` `vault …` `tui` `gui` | `show` `verify` `lock` `use` `doctor [--fix]` `audit` `algorithms` `preset …` `defaults …` | `ca add-hierarchy / create-root / create-intermediate / create-issuing / offline-export / offline-import` · `leaf issue-server / issue-client / sign-csr` · `export p12 / server / pem / der / ca-bundle` · `crl generate` |
+| `init` `server` `client` `list [--tree]` `expiry` `renew` `revoke` `unlock` `vault …` `vaults …` `analyse url / file` `tui` `gui` | `show` `verify` `lock` `use` `doctor [--fix]` `audit` `algorithms` `preset …` `defaults …` | `ca add-hierarchy / create-root / create-intermediate / create-issuing / offline-export / offline-import` · `leaf issue-server / issue-client / sign-csr` · `export p12 / server / pem / der / ca-bundle` · `crl generate` |
 
 Every command accepts `--key rsa-2048…rsa-4096 | ec-p256 | ec-p384 | ec-p521 | ed25519 | ed448 | ml-dsa-44 | ml-dsa-65 | ml-dsa-87`, `--hash`, `--days` and `--issuer`. The full reference is in [docs/cli.md](docs/cli.md), or run `oyster <command> --help`.
 
@@ -190,7 +231,8 @@ Every command accepts `--key rsa-2048…rsa-4096 | ec-p256 | ec-p384 | ec-p521 |
 ├── oyster.toml       workspace defaults          presets.toml   saved presets
 ├── root/ intermediate/ issuing/ leaves/{server,client}/<name>/{cert.pem,key.pem,meta.json}
 ├── crl/  archive/  exports/
-└── vault/            vault.json · index.bin · objects/<random-id>.bin   (encrypted)
+├── vault/            vault.json · index.bin · journal.bin · objects/<random-id>.bin   (encrypted)
+└── vaults/<name>/    further vaults, same layout
 ```
 
 On Linux, directories are 0700 and keys 0600. On Windows, the workspace sits in your profile, whose ACL already limits it to your account. CA keys are always PKCS#8-encrypted, and leaf keys use their issuing CA's passphrase unless you pass `--no-encrypt-key`. For an air-gapped root, `oyster ca offline-export <root> --to /media/usb` moves the key straight out of the vault onto removable media.

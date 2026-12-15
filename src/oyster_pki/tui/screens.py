@@ -5,8 +5,7 @@ from typing import TYPE_CHECKING
 from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.containers import Horizontal, Vertical, VerticalScroll
-from textual.screen import Screen
-from textual.widgets import Button, DataTable, Footer, Input, Select, Static, Tree
+from textual.widgets import Button, Footer, Input, Select, Static, Tree
 from textual.widgets.tree import TreeNode
 
 from oyster_pki.domain.constants import (
@@ -21,21 +20,24 @@ from oyster_pki.domain.constants import (
 from oyster_pki.domain.errors import InputError
 from oyster_pki.features.ca.bootstrap import InitOptions
 from oyster_pki.features.inventory.db import CertRecord
+from oyster_pki.tui.analyse_screen import AnalyseScreen
+from oyster_pki.tui.base import BaseScreen
+from oyster_pki.tui.expiry_screen import ExpiryScreen
 from oyster_pki.tui.guide_screen import GuideScreen
 from oyster_pki.tui.vault_screen import VaultScreen
 from oyster_pki.tui.widgets import AppHeader, HelpButton, PassphraseFields, labeled, with_help
 
 if TYPE_CHECKING:
-    from oyster_pki.tui.app import OysterApp
+    pass
 
-EXPIRY_WINDOWS = (30, 60, 90, 365)
 _HOME_ACTIONS = (
     ("server", "New server certificate  [s]", "primary", "new_server"),
     ("client", "New client certificate  [c]", "primary", "new_client"),
     ("new_ca", "New CA or hierarchy  [a]", "default", "new_ca"),
     ("browse", "Browse certificates  [b]", "default", "browse"),
     ("expiry", "Expiring soon  [e]", "default", "expiry"),
-    ("vault", "Certificate vault  [v]", "default", "vault"),
+    ("vault", "Vaults: keys, passwords, files  [v]", "default", "vault"),
+    ("analyse", "Analyse a server or file  [n]", "default", "analyse"),
     ("guide", "Guide  [g]", "default", "guide"),
 )
 _BROWSE_ACTIONS = (
@@ -45,19 +47,9 @@ _BROWSE_ACTIONS = (
     ("use_default", "Default issuer [d]", "default", "use_default"),
     ("new_ca", "New sub-CA [a]", "default", "new_ca"),
     ("seal", "Seal/unseal [l]", "default", "vault_seal"),
+    ("note", "Note [n]", "default", "note"),
     ("revoke", "Revoke [x]", "error", "revoke"),
 )
-
-
-class _Base(Screen[None]):
-    HELP_TOPIC = "home"
-
-    @property
-    def tui(self) -> OysterApp:
-        return self.app  # type: ignore[return-value]
-
-    async def on_button_pressed(self, event: Button.Pressed) -> None:
-        await self.run_action(event.button.id or "")
 
 
 def _action_buttons(actions: tuple[tuple[str, str, str, str], ...]) -> ComposeResult:
@@ -65,7 +57,7 @@ def _action_buttons(actions: tuple[tuple[str, str, str, str], ...]) -> ComposeRe
         yield with_help(Button(text, id=action, variant=variant), topic)  # type: ignore[arg-type]
 
 
-class HomeScreen(_Base):
+class HomeScreen(BaseScreen):
     BINDINGS = [
         Binding("s", "server", "Server cert"),
         Binding("c", "client", "Client cert"),
@@ -73,6 +65,7 @@ class HomeScreen(_Base):
         Binding("b", "browse", "Browse"),
         Binding("e", "expiry", "Expiring"),
         Binding("v", "vault", "Vault"),
+        Binding("n", "analyse", "Analyse"),
         Binding("g", "guide", "Guide"),
         Binding("q", "app.quit", "Quit"),
     ]
@@ -112,11 +105,14 @@ class HomeScreen(_Base):
     def action_vault(self) -> None:
         self.app.push_screen(VaultScreen())
 
+    def action_analyse(self) -> None:
+        self.app.push_screen(AnalyseScreen())
+
     def action_guide(self) -> None:
         self.app.push_screen(GuideScreen())
 
 
-class BrowseScreen(_Base):
+class BrowseScreen(BaseScreen):
     HELP_TOPIC = "browse"
     BINDINGS = [
         Binding("escape", "app.pop_screen", "Back"),
@@ -126,12 +122,14 @@ class BrowseScreen(_Base):
         Binding("d", "use_default", "Default"),
         Binding("a", "new_ca", "Sub-CA"),
         Binding("l", "seal", "Seal/unseal"),
+        Binding("n", "note", "Note"),
         Binding("x", "revoke", "Revoke"),
     ]
 
     def __init__(self) -> None:
         super().__init__()
         self.selected: str | None = None
+        self.noted: set[str] = set()
 
     def compose(self) -> ComposeResult:
         yield AppHeader()
@@ -155,6 +153,7 @@ class BrowseScreen(_Base):
         defaults = {
             self.tui.controller.default_issuer(k) for k in (CertRole.SERVER, CertRole.CLIENT)
         }
+        self.noted = set(self.tui.controller.notes())
         self._grow(tree.root, None, by_parent, defaults)
         tree.root.expand_all()
         if self.selected:
@@ -171,7 +170,8 @@ class BrowseScreen(_Base):
             pq = " [PQ]" if KeyAlgo(record.key_algo) in PQ_ALGOS else ""
             mark = " ✗" if record.status == CertStatus.REVOKED else ""
             pearl = " ●" if record.slug in defaults else ""
-            label = f"{record.slug}{pq}{pearl}{mark}"
+            noted = " ✎" if record.slug in self.noted else ""
+            label = f"{record.slug}{pq}{pearl}{noted}{mark}"
             if record.slug not in by_parent:
                 node.add_leaf(label, data=record.slug)
                 continue
@@ -212,48 +212,11 @@ class BrowseScreen(_Base):
     def action_new_ca(self) -> None:
         self.tui.open_ca(self.selected)
 
-
-class ExpiryScreen(_Base):
-    HELP_TOPIC = "expiry"
-    BINDINGS = [Binding("escape", "app.pop_screen", "Back"), Binding("r", "renew", "Renew")]
-
-    def compose(self) -> ComposeResult:
-        windows = [(f"within {d} days", d) for d in EXPIRY_WINDOWS]
-        yield AppHeader()
-        with Vertical(classes="form"):
-            yield labeled("Show certificates expiring", "expiry_window")
-            yield Select(windows, value=DEFAULT_EXPIRY_WINDOW_DAYS, allow_blank=False, id="window")
-            yield DataTable(id="table", cursor_type="row")
-            yield Static("Select a row and press r to renew it.", classes="dim")
-        yield Footer()
-
-    def on_mount(self) -> None:
-        self.query_one("#table", DataTable).add_columns("name", "role", "key", "expires", "status")
-        self.reload()
-
-    def on_select_changed(self) -> None:
-        self.reload()
-
-    def reload(self) -> None:
-        days = self.query_one("#window", Select).value
-        table = self.query_one("#table", DataTable)
-        table.clear()
-        for r in self.tui.controller.expiring(days if isinstance(days, int) else 0):
-            table.add_row(
-                r.slug, r.role.value, r.key_algo, r.not_after[:10], r.status.value, key=r.slug
-            )
-
-    def action_renew(self) -> None:
-        table = self.query_one("#table", DataTable)
-        if table.row_count:
-            slug = table.coordinate_to_cell_key(table.cursor_coordinate).row_key.value
-            self.tui.renew(str(slug), self)
-
-    def refresh_tree(self) -> None:
-        self.reload()
+    def action_note(self) -> None:
+        self._with_selection("edit_note")
 
 
-class InitScreen(_Base):
+class InitScreen(BaseScreen):
     def compose(self) -> ComposeResult:
         yield AppHeader()
         with VerticalScroll(classes="form"):

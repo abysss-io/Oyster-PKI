@@ -4,11 +4,11 @@ from typing import Annotated
 
 import typer
 from cryptography import x509
+from rich.markup import escape
 
 from oyster_pki.cli import render
 from oyster_pki.cli.complete import complete_ca, complete_slug
 from oyster_pki.cli.context import confirm, console, open_ws, provider
-from oyster_pki.cli.extensions_text import describe
 from oyster_pki.domain.constants import (
     DEFAULT_CRL_DAYS,
     DEFAULT_EXPIRY_WINDOW_DAYS,
@@ -16,7 +16,9 @@ from oyster_pki.domain.constants import (
     EXIT_EXPIRING,
     RevocationReason,
 )
+from oyster_pki.domain.ext_text import describe
 from oyster_pki.domain.util import parse_duration_days
+from oyster_pki.features.inventory.notes import all_notes, get_note
 from oyster_pki.features.lifecycle.doctor import doctor
 from oyster_pki.features.lifecycle.renew import expiring, renew, renew_expiring
 from oyster_pki.features.lifecycle.revoke import generate_crl, revoke
@@ -33,13 +35,13 @@ def list_cmd(
     """List all certificates."""
     ws = open_ws()
     try:
-        records = ws.db.all()
+        records, notes = ws.db.all(), all_notes(ws.db)
         if not records:
             console.print("No certificates yet. Run: oyster init")
         elif tree:
-            render.records_tree(records)
+            render.records_tree(records, notes)
         else:
-            render.records_table(records)
+            render.records_table(records, notes)
     finally:
         ws.close()
 
@@ -59,6 +61,9 @@ def show(slug: SlugArg, pem: Annotated[bool, typer.Option("--pem")] = False) -> 
             record.slug, record.role.value, record.key_protection.value, record.fingerprint, cert
         )
         render.records_table([record])
+        note = get_note(ws.db, slug)
+        if note:
+            console.print(f"[bold]Note[/]\n{escape(note)}")
     finally:
         ws.close()
 
@@ -139,7 +144,7 @@ def revoke_cmd(
         record, crl = revoke(ws, slug, reason, provider(), publish_crl=not no_crl)
         console.print(f"[green]✓[/] {record.slug} revoked")
         if crl:
-            console.print(f"  CRL updated: {crl} — copy it to servers (ssl_crl) and reload them.")
+            console.print(f"  CRL updated: {crl}. Copy it to servers (ssl_crl) and reload them.")
     finally:
         ws.close()
 

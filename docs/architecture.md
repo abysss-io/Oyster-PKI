@@ -1,6 +1,6 @@
 # Architecture
 
-Oyster is a single-user, offline Python application for Linux and Windows. A CLI (Typer), a TUI (Textual) and a desktop app (Qt 6 via PySide6) sit on the same feature layer, which uses a pure domain core and an on-disk store.
+Oyster is a single-user, offline Python application for Linux and Windows. The only network access is **Analyse → server**, an outbound TLS connection the user starts to read and check a remote certificate chain; nothing listens and nothing connects on its own. A CLI (Typer), a TUI (Textual) and a desktop app (Qt 6 via PySide6) sit on the same feature layer, which uses a pure domain core and an on-disk store.
 
 ```
 cli/  ──────────┐              thin adapters: parse input, render output
@@ -8,10 +8,11 @@ tui/  ──┐       │
 gui/  ──┴► facade/             controller + mixins shared by the TUI and the GUI
                 ▼
 features/                      use cases; file and DB I/O
-  ca/ leaf/ export/ lifecycle/ config/ session/ inventory/ vault/
+  ca/ leaf/ export/ lifecycle/ config/ session/ inventory/ vault/ analyse/
         ▼
 domain/                        pure logic, no I/O
   constants · models · keys · builder · extensions · policy · hierarchy · profiles · vault
+  records · passwords · journal · inspect · lint
 ```
 
 Dependencies only point down. `facade/` (controller, CA and vault actions, detail text, help topics) is the only thing the TUI and the GUI call. The domain layer is pure: X.509 building, key generation, validation rules and vault cryptography (`domain/vault.py`) touch no files.
@@ -26,7 +27,8 @@ Dependencies only point down. `facade/` (controller, CA and vault actions, detai
 | `features/lifecycle` | Renew, rekey, revoke + CRL, verify, doctor |
 | `features/inventory` | Folder store (0700/0600, `O_NOFOLLOW` where the OS has it, atomic writes, shred), portable file lock (`flock` / `msvcrt.locking`), SQLite index, workspace |
 | `features/session` | Passphrase resolution (cache → env → kernel keyring → prompt), unlock/lock |
-| `features/vault` | `Vault` container, sealing CA keys, putting and extracting files and secrets |
+| `features/vault` | `Vault` container (`EntryStore` over an `ObjectStore`), the vault registry (several vaults), sealing CA keys, records with attachments and history, the journal |
+| `features/analyse` | Remote chain fetch (TLS, optional STARTTLS), local file parsing (PEM/DER/PKCS#7/PKCS#12/CSR), trust path building and RFC 5280 verification, the analysis report |
 | `features/issuance.py` | `PassphraseProvider` port, unlocking CA keys (from the store or the vault), the common issue path |
 
 ## Key protection states
@@ -42,20 +44,21 @@ Each certificate records where its private key is:
 | `none` | Leaf key stored unencrypted (`--no-encrypt-key`) |
 | `external` | Key never seen (CSR signing) |
 
-`issuance.unlock_key` is the single place that turns a record into a private key. For `vault` it opens the vault through the same `PassphraseProvider`, using the reserved slot `:vault`. That slot name can't collide with a CA, because `:` is not allowed in slugs.
+`issuance.unlock_key` is the single place that turns a record into a private key. For `vault` it opens the vault that holds the key (the `vault_keys` table; no row means `default`) through the same `PassphraseProvider`, using the reserved slot `:vault` for the default vault and `:vault:<name>` for the others. Those slot names can't collide with a CA, because `:` is not allowed in slugs.
 
 ## Store layout
 
 ```
 <workspace>/
-├── oyster.db                  SQLite: certificates, history, revocations, crl_numbers, audit (append-only)
+├── oyster.db                  SQLite: certificates, history, revocations, crl_numbers, vault_keys, audit (append-only)
 ├── oyster.toml presets.toml   workspace defaults and presets (TOML, values JSON-escaped)
 ├── root/ intermediate/ issuing/ leaves/server/ leaves/client/
 │   └── <slug>/{cert.pem, key.pem, meta.json}
 ├── crl/<ca>.crl.pem
 ├── archive/<slug>/<serial>/   previous versions after renewal
 ├── exports/<slug>/            deploy folders and bundles
-└── vault/                     see docs/vault.md
+├── vault/                     the default vault, see docs/vault.md
+└── vaults/<name>/             further vaults, same layout
 ```
 
 The PEM folders are the source of truth for certificates. The database is an index that `doctor --fix` can rebuild from `meta.json`.
@@ -112,6 +115,9 @@ The main design decisions, in short:
 - **ADR-009** Encrypted certificate vault; root keys sealed by default.
 - **ADR-010** Qt desktop app (PySide6) over the shared facade; Windows support with PyInstaller binaries.
 - **ADR-011** One brand module (`brand.py`) feeds the CLI, TUI and desktop app: name, tagline, URLs and palette.
+- **ADR-012** Vault unlock factors: split passphrase, key file, authenticator.
+- **ADR-013** Several vaults per workspace and KeePassXC-style records, without changing the vault format id or header version.
+- **ADR-014** Certificate analysis, with one user-initiated outbound connection as the only network access.
 
 ## Code rules
 

@@ -7,6 +7,7 @@ from typing import Protocol, TypeVar
 from pydantic import ValidationError
 from textual.app import App
 from textual.binding import Binding
+from textual.notifications import SeverityLevel
 
 from oyster_pki import brand
 from oyster_pki.domain.constants import (
@@ -29,7 +30,7 @@ from oyster_pki.tui.brand_theme import OYSTER_DARK, THEMES
 from oyster_pki.tui.ca_screen import CAScreen
 from oyster_pki.tui.factor_modal import FactorModal
 from oyster_pki.tui.issue_screen import IssueScreen
-from oyster_pki.tui.modals import MessageModal, PassphraseModal, RevokeModal
+from oyster_pki.tui.modals import MessageModal, NoteModal, PassphraseModal, RevokeModal
 from oyster_pki.tui.render import export_text, plan_text, result_text
 from oyster_pki.tui.screens import HomeScreen, InitScreen
 from oyster_pki.tui.widgets import HelpModal
@@ -68,6 +69,18 @@ class OysterApp(App[None]):
     def action_screen_help(self) -> None:
         if not isinstance(self.screen, HelpModal):
             self.push_screen(HelpModal(getattr(self.screen, "HELP_TOPIC", "home")))
+
+    def notify(
+        self,
+        message: str,
+        *,
+        title: str = "",
+        severity: SeverityLevel = "information",
+        timeout: float | None = None,
+        markup: bool = True,
+    ) -> None:
+        # Messages carry certificate fields, notes and paths; never parse them as markup.
+        super().notify(message, title=title, severity=severity, timeout=timeout, markup=False)
 
     def attempt(self, action: Callable[[], T], on_success: Callable[[T], None]) -> None:
         try:
@@ -118,7 +131,9 @@ class OysterApp(App[None]):
             try:
                 self.controller.passphrases.offer(credentials_from(answer))
             except OysterError as exc:
-                self._ask_factors(VaultFactorsNeeded(need.policy, str(exc)), action, on_success)
+                self._ask_factors(
+                    VaultFactorsNeeded(need.policy, str(exc), need.vault), action, on_success
+                )
                 return
             self.attempt(action, on_success)
 
@@ -211,6 +226,17 @@ class OysterApp(App[None]):
                 self.attempt(lambda: self.controller.revoke(slug, reason), revoked)
 
         self.push_screen(RevokeModal(slug), chosen)
+
+    def edit_note(self, slug: str, screen: Refreshable) -> None:
+        def saved(note: str) -> None:
+            self.notify(f"Note {'saved' if note else 'cleared'} for {slug}")
+            screen.refresh_tree()
+
+        def entered(text: str | None) -> None:
+            if text is not None:
+                self.attempt(lambda: self.controller.set_note(slug, text), saved)
+
+        self.push_screen(NoteModal(slug, self.controller.note(slug)), entered)
 
 
 def run_tui(root: Path) -> None:

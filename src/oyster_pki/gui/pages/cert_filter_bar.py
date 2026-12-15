@@ -28,7 +28,7 @@ class CertFilterBar(QWidget):
     def __init__(self) -> None:
         super().__init__()
         self.search = QLineEdit()
-        self.search.setPlaceholderText("Filter by name…")
+        self.search.setPlaceholderText("Filter by name or note…")
         self.search.setClearButtonEnabled(True)
         self.toggle = button("Filters", "", "Show or hide the advanced filters")
         self.toggle.setCheckable(True)
@@ -50,7 +50,7 @@ class CertFilterBar(QWidget):
 
     def _name_controls(self) -> None:
         names = {
-            self.search: "Filter by name",
+            self.search: "Filter by name or note",
             self.role: "Filter by type",
             self.status: "Filter by status",
             self.algo: "Filter by key algorithm",

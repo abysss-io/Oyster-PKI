@@ -29,6 +29,7 @@ class Page(str, Enum):
     CERTIFICATES = "Certificates"
     ISSUE = "Issue certificate"
     NEW_CA = "New CA"
+    ANALYSE = "Analyse"
     VAULT = "Vault"
     GUIDE = "Guide"
     SETTINGS = "Settings"
@@ -39,14 +40,13 @@ PAGE_ICONS = {
     Page.CERTIFICATES: "certificates",
     Page.ISSUE: "issue",
     Page.NEW_CA: "new-ca",
+    Page.ANALYSE: "analyse",
     Page.VAULT: "vault",
     Page.GUIDE: "guide",
     Page.SETTINGS: "gear",
 }
 NAV_GROUPS = (
-    ("OVERVIEW", (Page.DASHBOARD,)),
-    ("MANAGE", (Page.CERTIFICATES, Page.ISSUE, Page.NEW_CA)),
-    ("PROTECT", (Page.VAULT,)),
-    ("LEARN", (Page.GUIDE,)),
-    ("SYSTEM", (Page.SETTINGS,)),
+    ("PKI", (Page.DASHBOARD, Page.CERTIFICATES, Page.ISSUE, Page.NEW_CA)),
+    ("TOOLS", (Page.ANALYSE, Page.VAULT)),
+    ("APP", (Page.GUIDE, Page.SETTINGS)),
 )

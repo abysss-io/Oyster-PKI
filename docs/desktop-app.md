@@ -57,18 +57,23 @@ A sidebar groups the pages (Overview, Manage, Protect, Learn) and shows the sess
 | **Certificates** | The hierarchy as a tree. Click a column header to sort ascending or descending (numbers and dates sort by value, children stay under their parent); the **Sort** box does the same from the keyboard. **Filters** opens type, status (valid, expiring soon, expired, revoked), key algorithm and expires-within-N-days filters that combine with the name search and keep the parents of matches visible; **Clear filters** resets them. Full details of the selection (subject, SANs, validity, key storage, fingerprint, export folder). Actions: export again, renew, verify the chain, make a CA the default issuer, new sub-CA, seal or unseal a CA key, open the export folder, revoke (which regenerates the CRL). |
 | **Issue certificate** | Server (TLS) or client (mTLS). Names, issuing CA, preset, key algorithm and hash with pearl ratings, validity, bundle format and password, hybrid post-quantum key-exchange notes. **Preview** shows every resolved setting and where it came from before anything is written. |
 | **New CA** | A complete hierarchy or a single root, intermediate or issuing CA. Only valid parents are offered. Leave the passphrase blank to reuse the parent's. New roots are sealed in the vault. |
-| **Vault** | Overview without a passphrase. An **Entries** list with a proper empty state (no vault, locked, no entries yet) and a **Vault settings** button that opens Settings. Unlock to list entries. Add a file (optionally overwriting and deleting the original), add a text secret, extract to a file, copy a secret, check integrity, seal root keys, remove an entry. |
-| **Settings** (gear, sidebar *System*) | Vault security: change the passphrase, split it between custodians (any M of N unlock together), require a key file, pair an authenticator app. The setup dialog shows the `otpauth://` link as a QR code (black on white, rendered in memory, never written to disk) next to the copyable key; recovery codes are shown once. |
+| **Analyse** (sidebar *Tools*) | **Server**: enter `host`, `host:port`, `[ipv6]:port` or a URL, optionally a STARTTLS protocol (SMTP, IMAP, POP3, FTP, PostgreSQL) and an SNI name, then **Analyse**. **Local file**: open a PEM, DER, PKCS#7, PKCS#12 or CSR file (with an optional host name to check and a password). The result shows a verdict, the TLS version, cipher and ALPN, the chain as linked cards from leaf to root (click one, or a finding, for its fields, extensions and PEM, which you can copy or save), and the findings: trust, expiry, host name, key and signature strength, CA flags, chain order, duplicates, key usage, lifetime, TLS version and whether this system's TLS stack accepts the server. |
+| **Vault** | A vault picker with **New vault…**, **Delete vault…** and **Unlock factors**; overview without a passphrase. Unlock to browse entries: a group tree, a search box and a table (name, kind, username, URL, last change). The details panel copies or reveals the username, password and protected fields, shows a live one-time code, opens http(s) URLs, and has **Attachments** (add, save, remove) and **History** (view or restore a version) tabs. **New record…** opens an editor with a password generator and strength meter, tags, a one-time-code secret, an expiry date and custom fields. Also: add a file (optionally shredding the original), add a text secret, extract, copy a secret, remove, check integrity, seal root keys, and the **Journal** of changes. |
+| **Settings** (gear, sidebar *App*) | Vault security: change the passphrase, split it between custodians (any M of N unlock together), require a key file, pair an authenticator app. The setup dialog shows the `otpauth://` link as a QR code (black on white, rendered in memory, never written to disk) next to the copyable key; recovery codes are shown once. |
 | **Guide** | A searchable handbook: every page of the app, and the concepts behind it (chain of trust, CA hierarchy, TLS and mTLS, algorithms, renewal and revocation, bundles, the vault and its unlock factors). Sections have icons, an illustration, tip/note/warning callouts and numbered steps, retinted with the theme. The TUI shows the same text (`g` on the home screen). |
 
 <table>
 <tr>
 <td width="50%"><img src="assets/gui-certificates-dark.png" alt="Certificates page with hierarchy tree, details and actions"></td>
-<td width="50%"><img src="assets/gui-vault-dark.png" alt="Vault page with overview, security factors and entries"></td>
+<td width="50%"><img src="assets/gui-vault-dark.png" alt="Vault page with vault picker, group tree, entries and record details"></td>
 </tr>
 <tr>
+<td width="50%"><img src="assets/gui-analyse-dark.png" alt="Analyse page with the chain as linked cards, findings and certificate details"></td>
 <td width="50%"><img src="assets/gui-guide-dark.png" alt="Guide page with searchable topics"></td>
+</tr>
+<tr>
 <td width="50%"><img src="assets/gui-dashboard-light.png" alt="Dashboard in the light theme"></td>
+<td width="50%"><img src="assets/gui-issue-light.png" alt="Issue page in the light theme"></td>
 </tr>
 </table>
 
@@ -85,7 +90,7 @@ A sidebar groups the pages (Overview, Manage, Protect, Learn) and shows the sess
 | Key | Action |
 |---|---|
 | `Ctrl+C` | In a table or tree: copy the current row (tab-separated). Right-click a row for **Copy value** or **Copy row**. Text in labels and details can be selected and copied too |
-| `Ctrl+1` … `Ctrl+7` | Dashboard, Certificates, Issue certificate, New CA, Vault, Guide, Settings |
+| `Ctrl+1` … `Ctrl+8` | Dashboard, Certificates, Issue certificate, New CA, Analyse, Vault, Guide, Settings |
 | `Ctrl+O` | Open or create another workspace (any folder) |
 | `Ctrl+L` | Lock: forget all passphrases |
 | `F1` | Guide |

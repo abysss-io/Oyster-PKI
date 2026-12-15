@@ -9,6 +9,7 @@ from oyster_pki.domain.constants import KeyAlgo
 from oyster_pki.domain.factors import UnlockPolicy
 from oyster_pki.domain.sans import from_extension
 from oyster_pki.features.inventory.db import CertRecord
+from oyster_pki.features.inventory.notes import get_note
 from oyster_pki.features.inventory.workspace import Workspace
 
 _ROLE_TEXT = {
@@ -39,7 +40,12 @@ def detail(ws: Workspace, slug: str, default_issuer: bool) -> str:
         f"serial      {record.serial}",
         f"sha256      {record.fingerprint}",
     ]
-    return "\n".join(lines + _exported(ws, slug))
+    return "\n".join(lines + _exported(ws, slug) + note_lines(get_note(ws.db, slug)))
+
+
+def note_lines(note: str) -> list[str]:
+    rows = note.splitlines()
+    return [f"note        {rows[0]}", *(f"            {row}" for row in rows[1:])] if rows else []
 
 
 def _exported(ws: Workspace, slug: str) -> list[str]:

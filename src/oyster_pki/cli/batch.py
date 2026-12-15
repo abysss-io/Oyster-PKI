@@ -65,7 +65,8 @@ def issue_batch(
     )
     sheet_path = write_secret(folder / "passwords.csv", sheet.encode())
     console.print(
-        f"[green]✓[/] password sheet (mode 0600): [bold]{sheet_path}[/] — deliver, then delete it."
+        f"[green]✓[/] password sheet (mode 0600): [bold]{sheet_path}[/]. "
+        "Deliver it, then delete it."
     )
 
 

@@ -134,6 +134,8 @@ class Runner(QObject):
         try:
             self.passphrases.offer(credentials_from(answer))
         except OysterError as exc:
-            self._ask_factors(VaultFactorsNeeded(need.policy, str(exc)), action, on_success)
+            self._ask_factors(
+                VaultFactorsNeeded(need.policy, str(exc), need.vault), action, on_success
+            )
             return
         self.run(action, on_success)

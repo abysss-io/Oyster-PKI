@@ -105,8 +105,13 @@ title = "Certificates"
 summary = "The certificate tree and every lifecycle action."
 body = """
 The tree shows each CA with the certificates it issued underneath. Use the filter box to
-find a name. Selecting a row shows its details on the right: subject, names (SANs), key,
-validity, fingerprint, chain and where the private key is kept.
+find a name or note. Selecting a row shows its details on the right: subject, names (SANs),
+key, validity, fingerprint, chain and where the private key is kept.
+
+**Notes**: type a comment for the selected certificate under the details (owner, where it
+is deployed, a ticket, a reminder) and press **Save note**. Notes stay in this workspace,
+survive renewal and appear in the **Note** column, with an icon next to the name; hover
+for the full text. An empty note removes it.
 
 **Actions** (they apply to the selected row):
 
@@ -174,9 +179,21 @@ group = "The app"
 icon = "vault"
 illustration = "vault"
 title = "Vault"
-summary = "Entries and maintenance of the encrypted vault; its security settings are on the Settings page."
+summary = "Your vaults: root CA keys, passwords with one-time codes, files and secrets."
 body = """
 The Vault page has three parts.
+
+**Vault picker**: a workspace can hold several vaults, each with its own passphrase and
+unlock factors. Pick one, or **New vault…** to keep, say, team passwords apart from root
+CA keys (or give every root its own vault). **Delete vault…** shreds a vault that holds
+no CA keys.
+
+**Back up…** copies the selected vault, still encrypted, into one `.tar` file (owner-only):
+no passphrase is needed and nothing is decrypted. The copy opens only with the vault's
+passphrase and unlock factors, so keep those apart from it. **Restore…** turns a backup
+into a new vault, under its old name or another one, and never replaces an existing
+vault. Every file is checked against the backup's SHA-256 list before anything is
+written, so a damaged or edited backup is refused.
 
 **Overview**: where the vault is, when it was created, the cipher, and which CA keys are
 sealed in it.
@@ -192,9 +209,78 @@ guide.
 | Add key file… / Remove key file | Requires a key file (something you have). |
 | Set up authenticator… / Turn off authenticator | Requires a 6-digit app code. |
 
-**Entries**: *Unlock* lists everything inside. Add files (for example `.p12` bundles or
-password sheets) or text secrets (tokens), extract or copy them, remove them, check the
-integrity of every entry, or seal any unsealed root keys.
+**Entries**: *Unlock* lists everything inside, grouped by the `Group/` part of each name
+in the tree on the left, with a search box above the table.
+
+- **New record…** stores a login: username, password (with a generator and a strength
+  meter), URL, tags, notes, custom fields, an optional one-time-code secret (paste the
+  `otpauth://` link or the base32 key) and an expiry date.
+- The details panel copies the username, password or code (the clipboard is cleared after
+  45 seconds), reveals hidden values and shows the live one-time code. **Attachments**
+  stores files inside the record; **History** shows its last 10 versions and restores one.
+- **Add file…** and **Add secret…** keep plain files and text secrets, for example `.p12`
+  bundles or tokens. **Extract…**, **Copy secret** and **Remove…** act on the selection.
+- **Journal** lists every change made to this vault; **Check** verifies every entry;
+  **Seal roots** moves root keys that are still on disk into this vault.
+
+> [!TIP]
+> Records are versioned: editing keeps the old version, so a mistyped password can be
+> restored from **History**.
+"""
+
+[[section]]
+id = "analyse-page"
+group = "The app"
+icon = "analyse"
+illustration = "chain"
+title = "Analyse"
+summary = "Check a server's certificate chain, or inspect certificates, keys and CSRs."
+body = """
+**Server**: enter `example.com`, `host:port`, `[2001:db8::1]:8443` or a URL and press
+**Analyse**. For mail and database servers choose a **STARTTLS** protocol (SMTP, IMAP,
+POP3, FTP or PostgreSQL); the port then defaults to that protocol's. **SNI** sends and
+checks another name than the one you connect to. Untick **Trust the system's root store**
+to accept only this workspace's roots.
+
+**Local file**: open a PEM, DER, PKCS#7 (`.p7b`), PKCS#12 (`.p12`/`.pfx`) or CSR file.
+Give a host name to check the certificate against it, and a password for an encrypted key
+or bundle. A private key in the file is matched against the certificate.
+
+The result shows a verdict, the TLS version, cipher and ALPN, and the chain as linked cards
+from the leaf to the root: click one for every field, its extensions and its PEM (copy or
+save it). Click a finding to jump to the certificate it is about.
+
+**Security grade** (servers only): a letter from A+ to F with the reasons it was capped.
+
+| Part | What it checks |
+|---|---|
+| Protocols | TLS 1.0, 1.1, 1.2 and 1.3 are each tried; old ones should be off, new ones on |
+| Cipher suite | Key exchange (forward secrecy), authentication, encryption and integrity, each rated |
+| Deep cipher scan | Also offers NULL, anonymous, export, RC4, 3DES, static-RSA and CBC groups |
+| HSTS | One HTTP request to the same address reads Strict-Transport-Security |
+| Transparency | Counts the SCTs that prove the certificate was logged |
+| Revocation | Asks the OCSP responder, then the CRL, named in the certificate |
+
+TLS 1.0/1.1 or no forward secrecy caps the grade at B; RC4 or 3DES at C; an untrusted,
+expired, mismatched or revoked certificate fails it. A+ needs TLS 1.3 and HSTS of at
+least 180 days. Checks this computer cannot make show as **not tested** and never count
+as passed.
+
+| Finding | Means |
+|---|---|
+| Untrusted | No path from the leaf to a root in this workspace or the system store |
+| Name mismatch | The certificate does not list the host name |
+| Expired / expiring | Past its end date, or within 30 days of it |
+| Weak key or signature | RSA under 2048 bits, small curves, MD5 or SHA-1 signatures |
+| Order, duplicate, root sent | The server sends its chain in the wrong order, twice, or with its root |
+| Strict check failed | Browsers may accept it, but it breaks an RFC 5280 rule |
+| No SCTs | A publicly trusted certificate that was not logged for Certificate Transparency |
+| Revoked | The CA's OCSP responder or CRL says the certificate was withdrawn |
+
+> [!NOTE]
+> This is the only part of Oyster that connects to the network, and only when you press
+> **Analyse**: to the address you typed, plus the CA's OCSP or CRL server when **Check
+> revocation** is ticked. Local files never leave the machine unless you tick it too.
 """
 
 [[section]]
@@ -202,7 +288,7 @@ id = "settings-page"
 group = "The app"
 icon = "gear"
 title = "Settings"
-summary = "Appearance and vault security, behind the gear icon in the sidebar (Ctrl+7)."
+summary = "Appearance and vault security, behind the gear icon in the sidebar (Ctrl+8)."
 body = """
 **Appearance**: Light is the default. Pick Dark, Solarized Light, Nord, Dracula or High
 contrast instead; the choice is remembered and applies at once. **View → Theme** in the menu
@@ -231,7 +317,7 @@ the vault session immediately; quitting does the same. Nothing is ever written t
 
 | Keys | Action |
 |---|---|
-| Ctrl+1 … Ctrl+7 | Dashboard, Certificates, Issue, New CA, Vault, Guide, Settings |
+| Ctrl+1 … Ctrl+8 | Dashboard, Certificates, Issue, New CA, Analyse, Vault, Guide, Settings |
 | F1 | Open this guide |
 | Ctrl+O | Open or create a workspace |
 | Ctrl+L | Lock (forget passphrases) |
@@ -505,10 +591,13 @@ body = """
   device is lost.
 - Use **mTLS** between services instead of shared passwords or API keys.
 - **Lock** Oyster (Ctrl+L) when you step away; quit it when you are done.
-- **Back up the whole workspace folder** (with the vault inside) to encrypted, offline
-  storage, and keep key files and recovery codes in a *different* place. Restore a backup
-  as a whole: mixing an old index with new objects is detected as tampering.
-- Run **Check integrity** on the vault after restoring a backup.
+- **Back up each vault** with **Back up…** on the Vault page (or `oyster vault backup
+  DIR`): one encrypted file you can copy to offline storage. Back up the **whole
+  workspace folder** as well, for the certificates, the database and the CRLs. Keep key
+  files and recovery codes in a *different* place.
+- Restore a vault with **Restore…** (or `oyster vault restore FILE --as NAME`), then run
+  **Check integrity** on it. Restore a workspace backup as a whole: mixing an old index
+  with new objects is detected as tampering.
 
 > [!WARNING] A backup contains your encrypted keys. Protect the passphrases separately and test a restore before you need it.
 """

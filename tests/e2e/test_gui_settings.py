@@ -42,7 +42,7 @@ def test_vault_settings_button_opens_settings(window: MainWindow) -> None:
     vault, _ = _pages(window)
     window.show_page(Page.VAULT)
 
-    vault.settings_button.click()
+    vault.vault_buttons["settings"].click()
 
     assert window.stack.currentWidget() is window.pages[Page.SETTINGS]
 

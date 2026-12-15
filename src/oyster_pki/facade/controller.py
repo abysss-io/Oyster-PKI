@@ -15,8 +15,11 @@ from oyster_pki.domain.constants import (
 )
 from oyster_pki.domain.util import check_new_passphrase, check_p12_password, generate_password
 from oyster_pki.facade import describe
+from oyster_pki.facade.analyse_actions import AnalyseActions
 from oyster_pki.facade.ca_actions import CAActions
+from oyster_pki.facade.note_actions import NoteActions
 from oyster_pki.facade.vault_actions import VaultActions
+from oyster_pki.facade.vault_records import VaultRecords
 from oyster_pki.facade.vault_security import VaultSecurity
 from oyster_pki.features.ca.bootstrap import InitOptions, bootstrap
 from oyster_pki.features.ca.service import use_issuer
@@ -37,6 +40,7 @@ from oyster_pki.features.lifecycle.verify import VerifyReport, verify
 from oyster_pki.features.session.keyring import KernelKeyring
 from oyster_pki.features.session.provider import SessionPassphrases
 from oyster_pki.features.session.unlock import lock
+from oyster_pki.features.vault.container import Vault
 
 DEFAULT_ISSUER_KEYS = {CertRole.SERVER: "server_issuer", CertRole.CLIENT: "client_issuer"}
 _ISSUING_ROLE = {CertRole.SERVER: CertRole.ISSUING_SERVER, CertRole.CLIENT: CertRole.ISSUING_CLIENT}
@@ -66,7 +70,7 @@ class Stats:
     revoked: int
 
 
-class Controller(CAActions, VaultActions, VaultSecurity):
+class Controller(CAActions, VaultActions, VaultRecords, VaultSecurity, AnalyseActions, NoteActions):
     """Use-case facade shared by the TUI and the GUI; screens never touch the domain directly."""
 
     def __init__(self, root: Path) -> None:
@@ -74,6 +78,7 @@ class Controller(CAActions, VaultActions, VaultSecurity):
         self.keyring = KernelKeyring(root)
         self.passphrases = SessionPassphrases(self.keyring, prompt=None)
         self.ws: Workspace | None = None
+        self.open_vaults: dict[str, Vault] = {}
 
     def open(self) -> bool:
         if self.ws is None and (self.root / DB_FILE).is_file():
@@ -103,6 +108,7 @@ class Controller(CAActions, VaultActions, VaultSecurity):
 
     def lock(self) -> list[str]:
         self.passphrases.forget_all()
+        self.open_vaults.clear()
         return lock(self.workspace, self.keyring)
 
     def records(self) -> list[CertRecord]:

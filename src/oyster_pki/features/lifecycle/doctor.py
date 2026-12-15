@@ -45,7 +45,7 @@ def _check_key(ws: Workspace, record: CertRecord, report: DoctorReport) -> None:
     if record.key_protection in _KEY_EXPECTED and not key_file.is_file():
         report.problems.append(f"{record.slug}: private key file missing")
     if record.key_protection == KeyProtection.VAULT:
-        if not has_vault(ws):
+        if not has_vault(ws, ws.db.key_vault(record.slug)):
             report.problems.append(f"{record.slug}: key is sealed in a vault that does not exist")
         if key_file.is_file():
             report.problems.append(f"{record.slug}: sealed in the vault but a key file remains")

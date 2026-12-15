@@ -17,18 +17,22 @@ from PySide6.QtWidgets import (
 )
 
 from oyster_pki.domain.constants import CA_ROLES, CertRole, CertStatus
+from oyster_pki.facade.note_actions import preview
 from oyster_pki.features.inventory.db import CertRecord
 from oyster_pki.gui.constants import DETAIL_MIN_WIDTH
 from oyster_pki.gui.copy_support import enable_copy
+from oyster_pki.gui.icons import icon
 from oyster_pki.gui.pages.cert_actions import CertActions
 from oyster_pki.gui.pages.cert_filter_bar import CertFilterBar
 from oyster_pki.gui.pages.cert_filters import (
+    COL_NOTE,
     SORT_COLUMNS,
     days_left,
     sort_key,
     visible_slugs,
 )
-from oyster_pki.gui.theme import SPACE_L, SPACE_S, SPACE_XXL, mono_font
+from oyster_pki.gui.pages.cert_note import NoteEditor, note_tooltip
+from oyster_pki.gui.theme import SPACE_L, SPACE_S, SPACE_XXL, active_tokens, mono_font
 from oyster_pki.gui.widgets import BasePage, Shell, button, header, label
 
 COLUMNS = list(SORT_COLUMNS)
@@ -66,6 +70,8 @@ class CertificatesPage(BasePage):
         self.shell = shell
         self.actions_ = CertActions(shell, self)
         self.records: list[CertRecord] = []
+        self.notes: dict[str, str] = {}
+        self.note = NoteEditor()
         self.now = datetime.now(timezone.utc)
         self.bar = CertFilterBar()
         self.filter = self.bar.search
@@ -105,11 +111,13 @@ class CertificatesPage(BasePage):
         layout.addWidget(splitter, 1)
 
     def _detail_panel(self) -> QWidget:
+        self.note.save_requested.connect(self._save_note)
         panel = QWidget()
         layout = QVBoxLayout(panel)
         layout.setContentsMargins(SPACE_L, 0, 0, 0)
         layout.addWidget(label("Details", "heading"))
         layout.addWidget(self.detail, 1)
+        layout.addWidget(self.note)
         grid = QGridLayout()
         grid.setSpacing(SPACE_S)
         for index, (key, text, variant) in enumerate(_BUTTONS):
@@ -128,6 +136,7 @@ class CertificatesPage(BasePage):
         keep = self.current_slug()
         self.tree.clear()
         self.records = records = self.shell.controller.records()
+        self.notes = self.shell.controller.notes()
         self.now = datetime.now(timezone.utc)
         children: dict[str | None, list[CertRecord]] = {}
         for record in records:
@@ -153,10 +162,15 @@ class CertificatesPage(BasePage):
             record.status.value,
             record.key_protection.value,
         ]
-        item = CertItem(cells)
+        note = self.notes.get(record.slug, "")
+        item = CertItem([*cells, preview(note)])
         item.setData(0, SLUG_ROLE, record.slug)
+        item.setToolTip(COL_NOTE, note_tooltip(note))
+        if note:
+            item.setIcon(0, icon("note", active_tokens().accent))
+            item.setToolTip(0, note_tooltip(note))
         for column in range(len(COLUMNS)):
-            item.setData(column, SORT_ROLE, sort_key(column, record, self.now))
+            item.setData(column, SORT_ROLE, sort_key(column, record, self.now, note))
         for child in children.get(record.slug, []):
             item.addChild(self._item(child, children))
         return item
@@ -191,15 +205,28 @@ class CertificatesPage(BasePage):
 
     def _apply_filter(self) -> None:
         filters = self.bar.filters()
-        _, shown = visible_slugs(self.records, filters, self.now)
+        _, shown = visible_slugs(self.records, filters, self.now, self.notes)
         for item in self.items():
             item.setHidden(str(item.data(0, SLUG_ROLE)) not in shown)
         self.tree.expandAll()
+
+    def _save_note(self, text: str) -> None:
+        slug = self.current_slug()
+        if slug is None:
+            return
+        controller = self.shell.controller
+
+        def done(note: str) -> None:
+            self.shell.notify(f"Note {'saved' if note else 'cleared'} for {slug}")
+            self.refresh()
+
+        self.shell.runner.run(lambda: controller.set_note(slug, text), done)
 
     def _selection_changed(self) -> None:
         slug = self.current_slug()
         record = self.shell.controller.workspace.record(slug) if slug else None
         self.detail.setPlainText(self.shell.controller.detail(slug) if slug else "")
+        self.note.load(slug, self.notes.get(slug, "") if slug else "")
         for key, widget in self.buttons.items():
             widget.setEnabled(record is not None and _allowed(key, record))
 

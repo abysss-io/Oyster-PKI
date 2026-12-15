@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QPushButton,
+    QScrollArea,
     QSizePolicy,
     QToolButton,
     QVBoxLayout,
@@ -94,12 +95,26 @@ class Sidebar(QFrame):
         layout.setContentsMargins(0, SPACE_XL, 0, SPACE_L)
         layout.setSpacing(SPACE_XS)
         layout.addWidget(_brand())
-        for caption, pages in NAV_GROUPS:
-            layout.addWidget(label(caption, "section", selectable=False))
-            for page in pages:
-                layout.addWidget(self._nav_button(page, on_page))
-        layout.addStretch(1)
+        layout.addWidget(self._navigation(on_page), 1)
         layout.addWidget(self._session())
+
+    def _navigation(self, on_page: Callable[[Page], None]) -> QScrollArea:
+        """The page list scrolls in short windows so the session box always stays whole."""
+        body = QWidget()
+        column = QVBoxLayout(body)
+        column.setContentsMargins(0, 0, 0, 0)
+        column.setSpacing(SPACE_XS)
+        for caption, pages in NAV_GROUPS:
+            column.addWidget(label(caption, "section", selectable=False))
+            for page in pages:
+                column.addWidget(self._nav_button(page, on_page))
+        column.addStretch(1)
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.Shape.NoFrame)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        scroll.setWidget(body)
+        return scroll
 
     def _nav_button(self, page: Page, on_page: Callable[[Page], None]) -> QWidget:
         tokens = active_tokens()

@@ -227,3 +227,56 @@ async def test_browse_export_default_and_home_stats(root: Path, copied: list[str
 
         assert isinstance(app.screen, MessageModal)
         assert app.controller.workspace.store.export_dir("acme-server-ca").is_dir()
+
+
+async def test_browse_note_modal_saves_marks_and_clears(root: Path) -> None:
+    from textual.widgets import TextArea
+
+    from oyster_pki.tui.modals import NoteModal
+
+    app = _unlocked(root)
+    async with app.run_test(size=SIZE) as pilot:
+        await pilot.press("b")
+        await pilot.pause()
+        screen = app.screen
+        assert isinstance(screen, BrowseScreen)
+        await pilot.press("n")
+        await pilot.pause()
+        assert not isinstance(app.screen, NoteModal)  # nothing selected yet
+
+        screen.show_detail("acme-root-ca")
+        await pilot.press("n")
+        await pilot.pause()
+        assert isinstance(app.screen, NoteModal)
+        app.screen.query_one("#note", TextArea).text = "[red]offline[/] in the safe"
+        await pilot.click("#save")
+        await pilot.pause()
+
+        assert app.screen is screen
+        labels = [str(n.label) for n in screen.query_one(Tree).root.children]
+        assert any("✎" in label for label in labels)
+        assert "[red]offline[/] in the safe" in str(screen.query_one("#detail", Static).render())
+
+        await pilot.press("n")
+        await pilot.pause()
+        app.screen.query_one("#note", TextArea).text = ""
+        await pilot.click("#save")
+        await pilot.pause()
+        assert app.controller.note("acme-root-ca") == ""
+        await pilot.press("n")
+        await pilot.pause()
+        await pilot.press("escape")
+        await pilot.pause()
+        assert app.screen is screen
+
+
+async def test_notifications_never_parse_markup(tmp_path: Path) -> None:
+    from unittest.mock import patch
+
+    from textual.app import App
+
+    app = OysterApp(tmp_path / "ws")
+    with patch.object(App, "notify") as base:
+        app.notify("[b]CN=evil[/b]", severity="error")
+    assert base.call_args.kwargs["markup"] is False
+    assert base.call_args.args[0] == "[b]CN=evil[/b]"

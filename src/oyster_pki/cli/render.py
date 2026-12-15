@@ -3,6 +3,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from datetime import datetime, timezone
 
+from rich.markup import escape
 from rich.panel import Panel
 from rich.table import Table
 from rich.tree import Tree
@@ -10,6 +11,7 @@ from rich.tree import Tree
 from oyster_pki.cli.context import console, err_console
 from oyster_pki.domain.constants import DEFAULT_EXPIRY_WINDOW_DAYS, PQ_ALGOS, CertStatus, KeyAlgo
 from oyster_pki.domain.settings import Resolved
+from oyster_pki.facade.note_actions import preview
 from oyster_pki.features.export.bundles import ExportResult
 from oyster_pki.features.inventory.db import CertRecord
 from oyster_pki.features.issuance import IssueOutcome
@@ -90,27 +92,36 @@ def _status(record: CertRecord) -> str:
     return f"[yellow]{days}d left[/]" if days <= DEFAULT_EXPIRY_WINDOW_DAYS else f"{days}d left"
 
 
-def records_table(records: list[CertRecord]) -> None:
-    table = Table("name", "role", "common name", "key", "expires", "status")
+def records_table(records: list[CertRecord], notes: dict[str, str] | None = None) -> None:
+    notes = notes or {}
+    headers = ["name", "role", "common name", "key", "expires", "status"]
+    table = Table(*headers, *(["note"] if notes else []))
     for r in records:
         key = r.key_algo + (" [magenta]PQ[/]" if KeyAlgo(r.key_algo) in PQ_ALGOS else "")
-        table.add_row(r.slug, r.role.value, r.common_name, key, r.not_after[:10], _status(r))
+        cells = [escape(r.slug), r.role.value, escape(r.common_name), key, r.not_after[:10]]
+        note = [escape(preview(notes.get(r.slug, "")))] if notes else []
+        table.add_row(*cells, _status(r), *note)
     console.print(table)
 
 
-def records_tree(records: list[CertRecord]) -> None:
+def records_tree(records: list[CertRecord], notes: dict[str, str] | None = None) -> None:
     by_parent: dict[str | None, list[CertRecord]] = {}
     for record in records:
         by_parent.setdefault(record.parent_slug, []).append(record)
     tree = Tree("[bold]certificates[/]")
-    _grow(tree, None, by_parent)
+    _grow(tree, None, by_parent, notes or {})
     console.print(tree)
 
 
-def _grow(node: Tree, parent: str | None, by_parent: dict[str | None, list[CertRecord]]) -> None:
+def _grow(
+    node: Tree,
+    parent: str | None,
+    by_parent: dict[str | None, list[CertRecord]],
+    notes: dict[str, str],
+) -> None:
     for record in by_parent.get(parent, []):
         pq = " [magenta]PQ[/]" if KeyAlgo(record.key_algo) in PQ_ALGOS else ""
-        label = (
-            f"{record.slug} [dim]({record.role.value}, {record.key_algo})[/]{pq} {_status(record)}"
-        )
-        _grow(node.add(label), record.slug, by_parent)
+        note = notes.get(record.slug, "")
+        remark = f" [italic cyan]✎ {escape(preview(note))}[/]" if note else ""
+        label = f"{escape(record.slug)} [dim]({record.role.value}, {record.key_algo})[/]{pq}"
+        _grow(node.add(f"{label} {_status(record)}{remark}"), record.slug, by_parent, notes)

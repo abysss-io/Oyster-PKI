@@ -86,6 +86,8 @@ def make_selectable(item: QLabel) -> QLabel:
 
 def label(text: str, role: str = "", selectable: bool = True) -> QLabel:
     item = QLabel(text)
+    # Labels show certificate fields, notes and names; never let Qt guess they are HTML.
+    item.setTextFormat(Qt.TextFormat.PlainText)
     item.setWordWrap(True)
     if selectable:
         make_selectable(item)
@@ -234,6 +236,7 @@ def button_row(*buttons: QWidget) -> QWidget:
 
 def chip(text: str, kind: str = "muted") -> QLabel:
     item = make_selectable(QLabel(text))
+    item.setTextFormat(Qt.TextFormat.PlainText)
     item.setProperty("chip", kind)
     return item
 
