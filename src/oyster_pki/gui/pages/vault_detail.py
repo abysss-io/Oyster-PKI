@@ -8,7 +8,6 @@ from datetime import date
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import (
     QFrame,
-    QHBoxLayout,
     QLabel,
     QListWidget,
     QListWidgetItem,
@@ -29,6 +28,7 @@ from oyster_pki.gui.pages.vault_fields import FieldGrid, icon_button, value_labe
 from oyster_pki.gui.text import KIND_TEXT, entry_summary, size_text
 from oyster_pki.gui.theme import SPACE_S, SPACE_XS
 from oyster_pki.gui.widgets import button, chip, label
+from oyster_pki.gui.wrap_layout import WrapLayout
 
 OTP_TICK_MS = 1000
 DETAIL_MIN_WIDTH = 304
@@ -93,7 +93,7 @@ class EntryDetail(QStackedWidget):
         heading.addWidget(self.title)
         heading.addWidget(self.kind)
         layout.addLayout(heading)
-        layout.addLayout(_button_row(list(self.entry_buttons.values())))
+        layout.addLayout(WrapLayout(list(self.entry_buttons.values())))
         self.fields_area.setWidgetResizable(True)
         self.fields_area.setFrameShape(QFrame.Shape.NoFrame)
         self.fields_area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
@@ -111,7 +111,7 @@ class EntryDetail(QStackedWidget):
         column.addWidget(items, 1)
         for key in keys:
             self.buttons[key] = button(_TAB_TEXT[key], "danger" if key == "detach" else "")
-        column.addLayout(_button_row([self.buttons[key] for key in keys]))
+        column.addLayout(WrapLayout([self.buttons[key] for key in keys]))
         return tab
 
     def _connect(self) -> None:
@@ -242,15 +242,6 @@ def _rows(name: str) -> QListWidget:
     items.setProperty("role", "rows")
     items.setAccessibleName(name)
     return items
-
-
-def _button_row(buttons: list[QPushButton]) -> QHBoxLayout:
-    row = QHBoxLayout()
-    row.setSpacing(SPACE_S)
-    for item in buttons:
-        row.addWidget(item)
-    row.addStretch(1)
-    return row
 
 
 def _counted(text: str, count: int) -> str:

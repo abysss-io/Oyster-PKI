@@ -21,6 +21,7 @@ from tests.conftest import VAULT_PASSPHRASE, make_ws
 from tests.e2e.gui_support import FakeDialogs, dialogs, open_window, settle
 
 __all__ = ["dialogs"]
+WIDE_BUTTONS = "QPushButton { min-width: 112px; }"
 RECORD, SECRET, CA_KEY = "Servers/db", "ci/token", "ca-key/acme-root-ca"
 
 
@@ -67,6 +68,23 @@ def test_no_button_is_clipped(
     clipped = [item.text() for item in visible if item.width() < item.minimumSizeHint().width()]
 
     assert visible and clipped == []
+
+
+@pytest.mark.parametrize("size", [WINDOW_MIN_SIZE, WINDOW_SIZE])
+def test_wide_entry_buttons_wrap(
+    page: VaultPage, window: MainWindow, qtbot: QtBot, size: tuple[int, int]
+) -> None:
+    page.detail.setStyleSheet(WIDE_BUTTONS)
+    window.resize(*size)
+    _pick(page, RECORD, window, qtbot)
+
+    row = [page.buttons[key] for key in ("edit", "extract", "remove")]
+    needed = sum(item.sizeHint().width() for item in row)
+
+    assert needed > page.detail.width()
+    assert all(item.width() >= item.minimumSizeHint().width() for item in row)
+    assert all(item.geometry().right() <= page.detail.content.width() for item in row)
+    assert row[-1].geometry().bottom() < page.detail.tabs.geometry().top()
 
 
 def test_groups_move_to_a_dropdown_when_narrow(

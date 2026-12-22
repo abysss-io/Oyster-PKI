@@ -134,6 +134,7 @@ src/oyster_pki/gui/
 ├── theme.py          palette, `available_themes()`, `saved_theme()`, `set_theme()`; `MainWindow.change_theme()` rebuilds the UI
 ├── icons.py          line icons (assets/icons/*.svg) tinted from tokens
 ├── widgets.py        cards, chips, facts, form rows with ? help, rated combos
+├── wrap_layout.py    button row that wraps when it does not fit
 └── pages/            setup, dashboard, certificates, issue, new_ca, vault (plus vault_overview, vault_browser, vault_table, vault_detail, vault_fields, vault_empty), settings, vault_security, guide, appearance (theme picker)
 ```
 

@@ -12,6 +12,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Fixed
 - Desktop: clipped button labels and panels on the Vault and Settings pages at small window sizes; unstyled tabs and date field; disabled **Remove…** drawn as if active; missing keyboard-focus outline on coloured buttons; misplaced search icon; one-line Notes field in the record editor.
 - Desktop: attachment and history counts of the previous record stayed on entries that have neither, and arrow keys stopped working in the entry list after each record loaded.
+- Desktop: the entry buttons in the Vault details panel wrap onto a second line instead of being clipped by wider fonts, as on Windows.
 
 ## [0.9.0] - 2026-12-15
 
