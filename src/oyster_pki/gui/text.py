@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from oyster_pki.domain.constants import VaultEntryKind
 from oyster_pki.domain.vault import VaultEntry
 from oyster_pki.facade.vault_actions import VaultStatus
 from oyster_pki.features.export.bundles import ExportResult
@@ -16,6 +17,13 @@ _PLAN_ROWS = (
     ("sans", "names"),
     ("p12", "bundle"),
 )
+KIND_TEXT = {
+    VaultEntryKind.RECORD: "Record",
+    VaultEntryKind.FILE: "File",
+    VaultEntryKind.SECRET: "Text secret",
+    VaultEntryKind.CA_KEY: "CA key",
+    VaultEntryKind.ATTACHMENT: "Attachment",
+}
 _UNITS = ("B", "KiB", "MiB")
 _UNIT_STEP = 1024
 
@@ -70,13 +78,12 @@ def entry_row(name: str, entry: VaultEntry) -> list[str]:
     info = entry.info
     username, url = (info.username, info.url) if info else ("", entry.origin or "")
     changed = (entry.updated_at or entry.created_at)[:10]
-    return [name, entry.kind.value, username, url, changed]
+    return [name, KIND_TEXT[entry.kind], username, url, changed]
 
 
 def entry_summary(entry: VaultEntry) -> list[tuple[str, str]]:
     return [
-        ("Kind", entry.kind.value),
         ("Size", size_text(entry.size)),
-        ("Added", entry.created_at[:19].replace("T", " ")),
+        ("Added", entry.created_at[:16].replace("T", " ")),
         ("Origin", entry.origin or "-"),
     ]

@@ -1,12 +1,12 @@
 from __future__ import annotations
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QGridLayout, QLabel, QPushButton, QWidget
+from PySide6.QtWidgets import QGridLayout, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from oyster_pki.domain.constants import KEY_FILE_SUFFIX
 from oyster_pki.domain.factors import UnlockPolicy
 from oyster_pki.gui.dialogs import Field
-from oyster_pki.gui.theme import SPACE_L, SPACE_M, active_tokens
+from oyster_pki.gui.theme import SPACE_L, SPACE_M, SPACE_S, SPACE_XS, active_tokens
 from oyster_pki.gui.widgets import Shell, button, chip, icon_label, label, set_chip
 
 FACTOR_ICON_SIZE = 22
@@ -44,22 +44,33 @@ class SecurityPanel(QWidget):
         grid.setVerticalSpacing(SPACE_M)
         grid.setColumnStretch(1, 1)
         actions = {"unlock": ("passwd", "split"), "key_file": ("key_file",), "totp": ("totp",)}
-        color = active_tokens().accent
+        middle = Qt.AlignmentFlag.AlignVCenter
         for row, (key, icon_name, title, hint) in enumerate(_ROWS):
             self.states[key] = chip("Off")
             self.details[key] = label(hint, "caption")
-            middle = Qt.AlignmentFlag.AlignVCenter
-            grid.addWidget(icon_label(icon_name, color, FACTOR_ICON_SIZE), row, 0, middle)
-            text = QWidget()
-            column = QGridLayout(text)
-            column.setContentsMargins(0, 0, 0, 0)
-            column.setVerticalSpacing(2)
-            column.addWidget(label(title, "heading"), 0, 0)
-            column.addWidget(self.details[key], 1, 0)
-            grid.addWidget(text, row, 1)
-            grid.addWidget(self.states[key], row, 2, middle)
-            for offset, name in enumerate(actions[key]):
-                grid.addWidget(self.buttons[name], row, 3 + offset, middle)
+            mark = icon_label(icon_name, active_tokens().accent, FACTOR_ICON_SIZE)
+            grid.addWidget(mark, row, 0, middle)
+            grid.addLayout(self._factor_text(key, title), row, 1)
+            buttons = QHBoxLayout()
+            buttons.setSpacing(SPACE_S)
+            buttons.addStretch(1)
+            for name in actions[key]:
+                buttons.addWidget(self.buttons[name])
+            grid.addLayout(buttons, row, 2, middle)
+
+    def _factor_text(self, key: str, title: str) -> QVBoxLayout:
+        head = QHBoxLayout()
+        head.setSpacing(SPACE_S)
+        name = label(title, "heading")
+        name.setWordWrap(False)
+        head.addWidget(name)
+        head.addWidget(self.states[key])
+        head.addStretch(1)
+        text = QVBoxLayout()
+        text.setSpacing(SPACE_XS)
+        text.addLayout(head)
+        text.addWidget(self.details[key])
+        return text
 
     def show_policy(self, policy: UnlockPolicy | None) -> None:
         self.policy = policy

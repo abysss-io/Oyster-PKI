@@ -42,7 +42,7 @@ def _page(window: MainWindow, dialogs: FakeDialogs, qtbot: QtBot) -> VaultPage:
     page = window.pages[Page.VAULT]
     assert isinstance(page, VaultPage)
     dialogs.new_passphrases = [VAULT_PASSPHRASE]
-    page.create_button.click()
+    page.empty.action.click()
     settle(window, qtbot)
     return page
 
@@ -61,7 +61,7 @@ def _form(password: str, original: str | None = None, **extra: object) -> Record
 
 def _add_record(page: VaultPage, window: MainWindow, dialogs: FakeDialogs, qtbot: QtBot) -> None:
     dialogs.record_forms = [lambda name, record: _form("first-password")]
-    page.buttons["new_record"].click()
+    page.new_button.click()
     settle(window, qtbot)
 
 
@@ -122,7 +122,7 @@ def test_attachments_history_and_journal(
     settle(window, qtbot)
     assert window.controller.record(NAME).attachments == ()
 
-    page.buttons["journal"].click()
+    page.menu_actions["journal"].trigger()
     settle(window, qtbot)
     titles = [t[0] for t in dialogs.tables]
     assert "version #1" in titles[0] and titles[1].startswith("Journal of vault default")
@@ -158,19 +158,19 @@ def test_named_vault_switch_and_delete(
     page = _page(window, dialogs, qtbot)
     dialogs.fields = [{"name": "passwords"}]
     dialogs.new_passphrases = ["passwords vault passphrase"]
-    page.vault_buttons["new_vault"].click()
+    page.menu_actions["new_vault"].trigger()
     settle(window, qtbot)
     settle(window, qtbot)
 
     assert window.controller.vault_name == "passwords" and page.unlocked
-    assert [page.vault_box.itemText(i) for i in range(2)] == [DEFAULT_VAULT, "passwords"]
+    assert [page.overview.picker.itemText(i) for i in range(2)] == [DEFAULT_VAULT, "passwords"]
     assert f"ca-key/{ROOT}" not in page.browser.visible_names()
     page.commands.select_vault(DEFAULT_VAULT)
     assert not page.unlocked and window.controller.vault_name == DEFAULT_VAULT
     page.commands.select_vault("passwords")
 
     dialogs.confirms = [True]
-    page.vault_buttons["delete_vault"].click()
+    page.menu_actions["delete_vault"].trigger()
     settle(window, qtbot)
     assert window.controller.vaults() == [DEFAULT_VAULT]
     assert window.controller.workspace.record(ROOT).key_protection == KeyProtection.VAULT

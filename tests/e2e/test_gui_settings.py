@@ -42,7 +42,7 @@ def test_vault_settings_button_opens_settings(window: MainWindow) -> None:
     vault, _ = _pages(window)
     window.show_page(Page.VAULT)
 
-    vault.vault_buttons["settings"].click()
+    vault.menu_actions["settings"].trigger()
 
     assert window.stack.currentWidget() is window.pages[Page.SETTINGS]
 
@@ -66,7 +66,7 @@ def test_settings_disabled_without_vault_then_enabled(
     assert not settings.no_vault.isHidden()
 
     dialogs.new_passphrases = [VAULT_PASSPHRASE]
-    vault.create_button.click()
+    vault.empty.action.click()
     settle(window, qtbot)
 
     assert settings.security.buttons["passwd"].isEnabled()

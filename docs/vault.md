@@ -97,7 +97,7 @@ Entry names may contain letters, digits, `._@+-` and `/` for grouping, for examp
 | `ca offline-import` | Restores the key and seals it again when a vault exists. |
 | `doctor` | Reports a sealed CA whose vault is missing, or a leftover `key.pem` next to a sealed key. |
 | TUI | **Vaults** (`v` on the home screen): pick a vault, unlock (`u`), search, open a record (Enter: copy username, password or one-time code, reveal, edit), new record (`a`), new vault (`n`), journal (`j`), check (`k`), seal roots (`s`). **Browse → Seal/unseal** (`l`) toggles the selected CA. |
-| Desktop app | **Vault** page: vault picker, group tree, search, details with copy/reveal/live one-time code, attachments and history tabs, record editor with generator and strength meter, journal. Sealing a CA key asks which vault when there are several. |
+| Desktop app | **Vault** page: vault picker, group tree, search, details with copy/reveal/live one-time code, files and history tabs, record editor with generator and strength meter, journal. Sealing a CA key asks which vault when there are several. |
 
 ## Two passphrases
 
@@ -173,7 +173,7 @@ oyster vault restore /media/usb/oyster-vault-default-….tar --as restored
 oyster vault -V restored check
 ```
 
-The desktop app has the same as **Back up…** and **Restore…** on the Vault page, and the TUI as `b` and `r` on the vault screen.
+The desktop app has the same under **Manage** on the Vault page (**Restore…** is also offered when there is no vault yet), and the TUI as `b` and `r` on the vault screen.
 
 | | How |
 |---|---|

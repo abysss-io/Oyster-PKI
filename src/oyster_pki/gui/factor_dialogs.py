@@ -29,8 +29,9 @@ from oyster_pki.domain.factors import UnlockPolicy
 from oyster_pki.facade.vault_security import FactorAnswer, SplitAnswer
 from oyster_pki.features.vault.protection import TotpEnrollment
 from oyster_pki.gui.clipboard import copy_secret
+from oyster_pki.gui.dialog_parts import dialog_buttons, dialog_layout
 from oyster_pki.gui.qr import qr_pixmap
-from oyster_pki.gui.theme import SPACE_L, SPACE_M, SPACE_S, mono_font
+from oyster_pki.gui.theme import SPACE_S, mono_font
 
 DEFAULT_CUSTODIANS = 3
 SECRET_GROUP = 4
@@ -51,18 +52,6 @@ def _secret(placeholder: str = "") -> QLineEdit:
     return edit
 
 
-def _buttons(dialog: QDialog, ok_text: str) -> QDialogButtonBox:
-    box = QDialogButtonBox(
-        QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
-    )
-    ok = box.button(QDialogButtonBox.StandardButton.Ok)
-    ok.setText(ok_text)
-    ok.setProperty("variant", "primary")
-    box.accepted.connect(dialog.accept)
-    box.rejected.connect(dialog.reject)
-    return box
-
-
 class UnlockDialog(QDialog):
     def __init__(self, parent: QWidget | None, policy: UnlockPolicy, problem: str) -> None:
         super().__init__(parent)
@@ -75,13 +64,12 @@ class UnlockDialog(QDialog):
         self.key_file.setPlaceholderText(f"path to the {KEY_FILE_SUFFIX} file")
         self.code = QLineEdit()
         self.code.setPlaceholderText("6-digit code or a recovery code")
-        layout = QVBoxLayout(self)
-        layout.setSpacing(SPACE_M)
+        layout = dialog_layout(self)
         layout.addWidget(_note(self._intro()))
         if problem:
             layout.addWidget(_note(problem, "danger"))
         layout.addLayout(self._form())
-        layout.addWidget(_buttons(self, "Unlock"))
+        layout.addWidget(dialog_buttons(self, "Unlock"))
 
     def _intro(self) -> str:
         parts = []
@@ -168,13 +156,12 @@ class SplitDialog(QDialog):
         threshold.addWidget(self.threshold)
         threshold.addStretch(1)
         threshold.addWidget(add)
-        layout = QVBoxLayout(self)
-        layout.setSpacing(SPACE_M)
+        layout = dialog_layout(self)
         layout.addWidget(_note(intro))
         layout.addLayout(self.grid)
         layout.addLayout(threshold)
         layout.addWidget(self.error)
-        layout.addWidget(_buttons(self, "Split passphrase"))
+        layout.addWidget(dialog_buttons(self, "Split passphrase"))
 
     def _add_row(self) -> None:
         if len(self.rows) >= MAX_CUSTODIANS:
@@ -245,8 +232,7 @@ class TotpDialog(QDialog):
         self.code.setPlaceholderText("123456")
         self.code.setMaxLength(8)
         copied = "Copies it; the clipboard is cleared after 45 seconds"
-        layout = QVBoxLayout(self)
-        layout.setSpacing(SPACE_M)
+        layout = dialog_layout(self)
         layout.addWidget(_qr_block(enrollment.uri))
         layout.addWidget(_note("Or in your app choose “Enter a setup key” and type this key:", ""))
         layout.addWidget(_copy_row(enrollment.secret, _grouped(enrollment.secret), copied))
@@ -254,7 +240,7 @@ class TotpDialog(QDialog):
         layout.addWidget(_copy_row(enrollment.uri, enrollment.uri, copied))
         layout.addWidget(_note("Then type the code the app shows now:", ""))
         layout.addWidget(self.code)
-        layout.addWidget(_buttons(self, "Turn on"))
+        layout.addWidget(dialog_buttons(self, "Turn on"))
 
 
 class RecoveryCodesDialog(QDialog):
@@ -272,8 +258,7 @@ class RecoveryCodesDialog(QDialog):
         copy.clicked.connect(lambda: copy_secret(text))
         close = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
         close.rejected.connect(self.reject)
-        layout = QVBoxLayout(self)
-        layout.setSpacing(SPACE_L)
+        layout = dialog_layout(self)
         layout.addWidget(_note(warning, "warning"))
         layout.addWidget(body)
         layout.addWidget(copy)

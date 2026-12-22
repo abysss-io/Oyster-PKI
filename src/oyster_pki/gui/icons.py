@@ -6,7 +6,7 @@ from PySide6.QtCore import QByteArray, QSize, Qt
 from PySide6.QtGui import QIcon, QImage, QPainter, QPixmap
 from PySide6.QtSvg import QSvgRenderer
 
-from oyster_pki.gui.styles import ASSETS
+from oyster_pki.gui.styles_controls import ASSETS
 
 ICONS = ASSETS / "icons"
 ICON_SIZE = 18

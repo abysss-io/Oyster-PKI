@@ -15,7 +15,6 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QMessageBox,
     QPushButton,
-    QVBoxLayout,
     QWidget,
 )
 
@@ -26,6 +25,7 @@ from oyster_pki.facade.vault_records import RecordForm
 from oyster_pki.facade.vault_security import FactorAnswer, SplitAnswer
 from oyster_pki.features.vault.protection import TotpEnrollment
 from oyster_pki.gui.clipboard import copy_secret
+from oyster_pki.gui.dialog_parts import FORM_DIALOG_WIDTH, dialog_buttons, dialog_layout
 from oyster_pki.gui.factor_dialogs import (
     RecoveryCodesDialog,
     SplitDialog,
@@ -34,7 +34,7 @@ from oyster_pki.gui.factor_dialogs import (
 )
 from oyster_pki.gui.help_dialog import HelpDialog
 from oyster_pki.gui.record_types import RecordTools
-from oyster_pki.gui.theme import SPACE_L, mono_font
+from oyster_pki.gui.theme import SPACE_L, SPACE_M, mono_font
 
 
 @dataclass(frozen=True)
@@ -46,28 +46,39 @@ class Field:
     placeholder: str = ""
 
 
+def _note(text: str, role: str) -> QLabel:
+    item = QLabel(text)
+    item.setTextFormat(Qt.TextFormat.PlainText)
+    item.setWordWrap(True)
+    item.setProperty("role", role)
+    return item
+
+
 class FormDialog(QDialog):
-    def __init__(self, parent: QWidget | None, title: str, fields: list[Field], note: str) -> None:
+    def __init__(
+        self,
+        parent: QWidget | None,
+        title: str,
+        fields: list[Field],
+        note: str,
+        problem: str = "",
+        ok_text: str = "OK",
+    ) -> None:
         super().__init__(parent)
         self.setWindowTitle(title)
+        self.setMinimumWidth(FORM_DIALOG_WIDTH)
         self.edits: dict[str, QLineEdit] = {}
-        layout = QVBoxLayout(self)
-        if note:
-            label = QLabel(note)
-            label.setTextFormat(Qt.TextFormat.PlainText)
-            label.setWordWrap(True)
-            label.setProperty("role", "muted")
-            layout.addWidget(label)
+        layout = dialog_layout(self)
+        for text, role in ((problem, "danger"), (note, "muted")):
+            if text:
+                layout.addWidget(_note(text, role))
         form = QFormLayout()
+        form.setHorizontalSpacing(SPACE_L)
+        form.setVerticalSpacing(SPACE_M)
         for field in fields:
             form.addRow(field.label, self._edit(field))
         layout.addLayout(form)
-        buttons = QDialogButtonBox(
-            QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
-        )
-        buttons.accepted.connect(self.accept)
-        buttons.rejected.connect(self.reject)
-        layout.addWidget(buttons)
+        layout.addWidget(dialog_buttons(self, ok_text))
 
     def _edit(self, field: Field) -> QLineEdit:
         edit = QLineEdit(field.default)
@@ -86,7 +97,7 @@ class ResultDialog(QDialog):
     def __init__(self, parent: QWidget | None, title: str, body: str, secret: str | None) -> None:
         super().__init__(parent)
         self.setWindowTitle(title)
-        layout = QVBoxLayout(self)
+        layout = dialog_layout(self)
         text = QLabel(body)
         text.setTextFormat(Qt.TextFormat.PlainText)
         text.setFont(mono_font())
@@ -121,11 +132,12 @@ class Dialogs:
         self.parent = parent
 
     def ask_passphrase(self, label: str, retry: bool) -> str | None:
-        prefix = "Wrong passphrase, try again.\n\n" if retry else ""
-        text, ok = QInputDialog.getText(
-            self.parent, "Passphrase", f"{prefix}Enter {label}:", QLineEdit.EchoMode.Password
-        )
-        return text if ok else None
+        problem = "Wrong passphrase, try again." if retry else ""
+        fields = [Field("secret", "Passphrase", secret=True)]
+        note = f"Enter {label}."
+        dialog = FormDialog(self.parent, "Passphrase", fields, note, problem, "Unlock")
+        accepted = dialog.exec() == QDialog.DialogCode.Accepted
+        return dialog.values()["secret"] if accepted else None
 
     def ask_fields(self, title: str, fields: list[Field], note: str = "") -> dict[str, str] | None:
         dialog = FormDialog(self.parent, title, fields, note)
@@ -148,7 +160,9 @@ class Dialogs:
 
     def confirm(self, title: str, text: str) -> bool:
         buttons = QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
-        answer = QMessageBox.question(self.parent, title, text, buttons)
+        answer = QMessageBox.question(
+            self.parent, title, text, buttons, QMessageBox.StandardButton.No
+        )
         return answer == QMessageBox.StandardButton.Yes
 
     def info(self, title: str, text: str) -> None:

@@ -238,6 +238,7 @@ def chip(text: str, kind: str = "muted") -> QLabel:
     item = make_selectable(QLabel(text))
     item.setTextFormat(Qt.TextFormat.PlainText)
     item.setProperty("chip", kind)
+    item.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
     return item
 
 
@@ -269,6 +270,7 @@ def card_header(title: str, *extras: QWidget) -> QWidget:
 
 def facts(rows: list[tuple[str, QWidget]], columns: int = 1) -> QWidget:
     grid = QGridLayout()
+    grid.setContentsMargins(0, 0, 0, 0)
     grid.setHorizontalSpacing(SPACE_L)
     grid.setVerticalSpacing(SPACE_S)
     for column in range(columns):

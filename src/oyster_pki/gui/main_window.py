@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (
     QStackedWidget,
     QWidget,
 )
+from shiboken6 import isValid
 
 from oyster_pki.domain.constants import CertRole
 from oyster_pki.facade.controller import Controller
@@ -48,6 +49,7 @@ class MainWindow(QMainWindow):
         super().__init__()
         self.setWindowTitle(APP_NAME)
         self.setWindowIcon(QIcon(str(ICON_FILE)))
+        self._focus: QWidget | None = None
         self.resize(*WINDOW_SIZE)
         self.setMinimumSize(*WINDOW_MIN_SIZE)
         self.dialogs = dialogs or Dialogs(self)
@@ -215,6 +217,8 @@ class MainWindow(QMainWindow):
 
     def _busy(self, busy: bool) -> None:
         self.progress.setVisible(busy)
+        if busy:
+            self._focus = QApplication.focusWidget()
         self.update_session()
         self.root_stack.setEnabled(not busy)
         self.menuBar().setEnabled(not busy)
@@ -222,6 +226,13 @@ class MainWindow(QMainWindow):
             QGuiApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
         else:
             QGuiApplication.restoreOverrideCursor()
+            self._restore_focus()
+
+    def _restore_focus(self) -> None:
+        # Disabling the pages drops keyboard focus; without this, arrow keys stop after one row.
+        widget, self._focus = self._focus, None
+        if widget is not None and isValid(widget) and widget.isVisible():
+            widget.setFocus(Qt.FocusReason.OtherFocusReason)
 
     def choose_workspace(self) -> None:
         folder = self.dialogs.open_dir("Open or create a workspace")

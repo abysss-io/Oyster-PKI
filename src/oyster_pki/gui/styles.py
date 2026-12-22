@@ -1,7 +1,13 @@
 from __future__ import annotations
 
-from pathlib import Path
-
+from oyster_pki.gui.styles_controls import (
+    CONTROL_HEIGHT,
+    HOVER_TINT,
+    asset,
+    buttons,
+    tabs,
+    variants,
+)
 from oyster_pki.gui.tokens import (
     FONT_BODY,
     FONT_CAPTION,
@@ -10,7 +16,6 @@ from oyster_pki.gui.tokens import (
     FONT_TITLE,
     RADIUS,
     RADIUS_L,
-    SPACE_L,
     SPACE_M,
     SPACE_S,
     SPACE_XL,
@@ -19,13 +24,10 @@ from oyster_pki.gui.tokens import (
     alpha,
 )
 
-ASSETS = Path(__file__).with_name("assets")
 INDICATOR = 16
 SCROLLBAR = 10
-CONTROL_HEIGHT = 20
 CHIP_TINT = 0.16
 CHIP_RADIUS = 9  # Qt ignores a radius above half the widget height
-HOVER_TINT = 0.10
 LUMA_RED, LUMA_GREEN, LUMA_BLUE = 0.299, 0.587, 0.114
 LIGHT_LUMA = 150
 
@@ -35,8 +37,9 @@ def stylesheet(t: Tokens) -> str:
         _base,
         _text,
         _containers,
-        _buttons,
-        _variants,
+        buttons,
+        variants,
+        tabs,
         _inputs,
         _indicators,
         _views,
@@ -45,10 +48,6 @@ def stylesheet(t: Tokens) -> str:
         _scrollbars,
     )
     return "".join(part(t) for part in parts)
-
-
-def _asset(name: str) -> str:
-    return (ASSETS / name).as_posix()
 
 
 def _check_asset(t: Tokens) -> str:
@@ -124,62 +123,26 @@ QTextBrowser[role="helptext"] {{ background: {t.surface_alt}; border: 1px solid 
 """
 
 
-def _buttons(t: Tokens) -> str:
-    return f"""
-QPushButton, QToolButton {{ background: {t.surface_alt}; color: {t.text};
-  border: 1px solid {t.border}; border-radius: {RADIUS}px;
-  padding: {SPACE_S}px {SPACE_L}px; min-height: {CONTROL_HEIGHT}px; }}
-QPushButton:hover, QToolButton:hover {{ border-color: {t.accent};
-  background: {alpha(t.accent, HOVER_TINT)}; }}
-QPushButton:pressed, QToolButton:pressed {{ background: {t.selection}; }}
-QPushButton:focus, QToolButton:focus {{ border: 2px solid {t.focus}; }}
-QPushButton:disabled, QToolButton:disabled {{ color: {t.muted}; background: transparent;
-  border-color: {t.surface_alt}; }}
-"""
-
-
-def _variants(t: Tokens) -> str:
-    return f"""
-QPushButton[variant="primary"] {{ background: {t.accent}; color: {t.on_accent};
-  border-color: {t.accent}; font-weight: 600; }}
-QPushButton[variant="primary"]:hover {{ background: {t.accent_hover}; }}
-QPushButton[variant="primary"]:pressed {{ background: {t.accent_pressed}; }}
-QPushButton[variant="primary"]:disabled {{ background: {t.surface_alt}; color: {t.muted};
-  border-color: {t.surface_alt}; }}
-QPushButton[variant="danger"] {{ color: {t.danger}; border-color: {alpha(t.danger, 0.6)}; }}
-QPushButton[variant="danger"]:hover {{ background: {alpha(t.danger, HOVER_TINT)};
-  border-color: {t.danger}; }}
-QPushButton[variant="ghost"] {{ background: transparent; border-color: transparent; }}
-QPushButton[variant="ghost"]:hover {{ background: {alpha(t.accent, HOVER_TINT)}; }}
-QToolButton[role="help"] {{ border-radius: {SPACE_M}px; padding: 0; min-width: {SPACE_XL}px;
-  min-height: {SPACE_XL}px; max-width: {SPACE_XL}px; max-height: {SPACE_XL}px;
-  color: {t.muted}; font-weight: 700; background: transparent; border: 1px solid {t.border}; }}
-QToolButton[role="help"]:hover {{ color: {t.accent}; border-color: {t.accent};
-  background: {alpha(t.accent, HOVER_TINT)}; }}
-QToolButton[role="help"]:pressed {{ background: {t.selection}; color: {t.accent_hover}; }}
-QToolButton[role="help"]:focus {{ border: 2px solid {t.focus}; color: {t.text}; }}
-QToolButton[role="help"]:disabled {{ color: {t.muted}; border-color: {t.surface_alt}; }}
-"""
-
-
 def _inputs(t: Tokens) -> str:
     return f"""
-QLineEdit, QComboBox, QSpinBox, QPlainTextEdit {{ background: {t.bg};
+QLineEdit, QComboBox, QSpinBox, QDateEdit, QPlainTextEdit {{ background: {t.bg};
   color: {t.text}; border: 1px solid {t.border}; border-radius: {RADIUS}px;
   padding: {SPACE_S - 1}px {SPACE_M}px; selection-background-color: {t.selection};
-  selection-color: {t.text}; min-height: {CONTROL_HEIGHT}px; }}
+  selection-color: {t.text}; }}
+QLineEdit, QComboBox, QSpinBox, QDateEdit {{ min-height: {CONTROL_HEIGHT}px; }}
 QPlainTextEdit {{ padding: {SPACE_S}px; }}
-QLineEdit:hover, QComboBox:hover, QSpinBox:hover {{ border-color: {t.accent}; }}
-QLineEdit:focus, QComboBox:focus, QSpinBox:focus, QPlainTextEdit:focus {{
+QLineEdit:hover, QComboBox:hover, QSpinBox:hover, QDateEdit:hover {{ border-color: {t.accent}; }}
+QLineEdit:focus, QComboBox:focus, QSpinBox:focus, QDateEdit:focus, QPlainTextEdit:focus {{
   border: 2px solid {t.focus}; }}
-QLineEdit:disabled, QComboBox:disabled, QSpinBox:disabled {{ color: {t.muted};
+QLineEdit:disabled, QComboBox:disabled, QSpinBox:disabled, QDateEdit:disabled {{
+  color: {t.muted};
   background: {t.surface_alt}; }}
 QComboBox QAbstractItemView {{ background: {t.raised}; color: {t.text};
   border: 1px solid {t.border}; selection-background-color: {t.selection};
   selection-color: {t.text}; outline: 0; }}
-QComboBox::drop-down {{ border: none; width: {SPACE_XL}px; }}
-QComboBox::down-arrow {{ image: url({_asset("chevron.svg")}); width: {SPACE_M}px;
-  height: {SPACE_M}px; }}
+QComboBox::drop-down, QDateEdit::drop-down {{ border: none; width: {SPACE_XL}px; }}
+QComboBox::down-arrow, QDateEdit::down-arrow {{ image: url({asset("chevron.svg")});
+  width: {SPACE_M}px; height: {SPACE_M}px; }}
 QSpinBox::up-button, QSpinBox::down-button {{ width: 0; border: none; }}
 """
 
@@ -195,7 +158,7 @@ QCheckBox::indicator {{ border-radius: {SPACE_XS}px; }}
 QRadioButton::indicator {{ border-radius: {INDICATOR // 2 + 2}px; }}
 QCheckBox::indicator:hover, QRadioButton::indicator:hover {{ border-color: {t.accent}; }}
 QCheckBox::indicator:checked {{ background: {t.accent}; border-color: {t.accent};
-  image: url({_asset(_check_asset(t))}); }}
+  image: url({asset(_check_asset(t))}); }}
 QRadioButton::indicator:checked {{ border-color: {t.accent}; background: qradialgradient(
   cx:0.5, cy:0.5, radius:0.5, fx:0.5, fy:0.5, stop:0 {t.accent}, stop:0.55 {t.accent},
   stop:0.6 {t.surface}, stop:1 {t.surface}); }}
@@ -214,6 +177,8 @@ QTreeWidget::item:hover, QTableWidget::item:hover, QListWidget::item:hover {{
   background: {alpha(t.accent, HOVER_TINT)}; }}
 QTreeWidget::item:selected, QTableWidget::item:selected, QListWidget::item:selected {{
   background: {t.selection}; color: {t.text}; }}
+QTreeWidget:focus, QTableWidget:focus, QListWidget:focus {{ border-color: {t.focus}; }}
+QListWidget[role="rows"]::item {{ padding: {SPACE_S}px; }}
 QHeaderView {{ background: transparent; }}
 QHeaderView::section {{ background: {t.surface_alt}; color: {t.muted}; border: none;
   border-bottom: 1px solid {t.border}; padding: {SPACE_S}px {SPACE_M}px; font-weight: 600;

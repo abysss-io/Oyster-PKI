@@ -2,17 +2,19 @@ from __future__ import annotations
 
 from datetime import date
 
-from PySide6.QtCore import QDate
+from PySide6.QtCore import QDate, Qt
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QCheckBox,
     QDateEdit,
     QDialog,
     QDialogButtonBox,
+    QFrame,
     QHBoxLayout,
     QHeaderView,
     QLineEdit,
     QPlainTextEdit,
+    QScrollArea,
     QTableWidget,
     QTableWidgetItem,
     QVBoxLayout,
@@ -22,15 +24,18 @@ from PySide6.QtWidgets import (
 from oyster_pki.domain.errors import OysterError
 from oyster_pki.domain.records import Record, otp_text
 from oyster_pki.facade.vault_records import RecordForm
+from oyster_pki.gui.dialog_parts import dialog_buttons, dialog_layout
 from oyster_pki.gui.password_panel import PasswordPanel
 from oyster_pki.gui.record_types import Check, Generate, Rate
-from oyster_pki.gui.theme import SPACE_S
+from oyster_pki.gui.theme import SPACE_M, SPACE_S, SPACE_XXL
 from oyster_pki.gui.widgets import button, form_layout, label
 
 FIELD_COLUMNS = ["Name", "Value", "Protected"]
 NOTES_MIN_HEIGHT = 96
 FIELDS_MIN_HEIGHT = 112
 DIALOG_MIN_WIDTH = 640
+DIALOG_HEIGHT = 800
+TABLE_DIALOG_SIZE = (760, 480)
 TAG_SEPARATOR = ","
 _PROTECTED_COLUMN = 2
 
@@ -91,6 +96,9 @@ class RecordDialog(QDialog):
         table.setMinimumHeight(FIELDS_MIN_HEIGHT)
         table.verticalHeader().setVisible(False)
         table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
+        table.horizontalHeader().setSectionResizeMode(
+            _PROTECTED_COLUMN, QHeaderView.ResizeMode.ResizeToContents
+        )
         table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         for item in record.fields:
             self._add_field(table, item.name, item.value, item.protected)
@@ -108,8 +116,11 @@ class RecordDialog(QDialog):
         table.setCellWidget(row, _PROTECTED_COLUMN, box)
 
     def _build(self) -> None:
-        layout = QVBoxLayout(self)
+        layout = dialog_layout(self)
+        body = QWidget()
         form = form_layout()
+        body.setLayout(form)
+        form.setContentsMargins(0, 0, SPACE_M, 0)
         form.addRow("Title", self.name)
         form.addRow("Username", self.username)
         form.addRow("Password", self.password)
@@ -119,14 +130,17 @@ class RecordDialog(QDialog):
         form.addRow(self.expires_on, self.expires)
         form.addRow("Notes", self.notes)
         form.addRow("Custom fields", self._fields_box())
-        layout.addLayout(form)
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.Shape.NoFrame)
+        scroll.setWidget(body)
+        layout.addWidget(scroll, 1)
         layout.addWidget(self.problem)
-        buttons = QDialogButtonBox(
-            QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel
-        )
-        buttons.accepted.connect(self.accept)
-        buttons.rejected.connect(self.reject)
-        layout.addWidget(buttons)
+        layout.addWidget(dialog_buttons(self, "Save"))
+        self.resize(DIALOG_MIN_WIDTH, min(DIALOG_HEIGHT, self._screen_height()))
+
+    def _screen_height(self) -> int:
+        return self.screen().availableGeometry().height() - SPACE_XXL * 2
 
     def _fields_box(self) -> QWidget:
         box = QWidget()
@@ -197,7 +211,7 @@ class TableDialog(QDialog):
     ) -> None:
         super().__init__(parent)
         self.setWindowTitle(title)
-        self.setMinimumWidth(DIALOG_MIN_WIDTH)
+        self.resize(*TABLE_DIALOG_SIZE)
         table = QTableWidget(len(rows), len(headers))
         table.setHorizontalHeaderLabels(headers)
         table.verticalHeader().setVisible(False)
@@ -206,8 +220,11 @@ class TableDialog(QDialog):
         for row, values in enumerate(rows):
             for column, text in enumerate(values):
                 table.setItem(row, column, QTableWidgetItem(text))
+        table.setShowGrid(False)
+        table.setAlternatingRowColors(True)
+        table.horizontalHeader().setDefaultAlignment(Qt.AlignmentFlag.AlignLeft)
         table.resizeColumnsToContents()
-        layout = QVBoxLayout(self)
+        layout = dialog_layout(self)
         layout.addWidget(table)
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
         buttons.rejected.connect(self.reject)

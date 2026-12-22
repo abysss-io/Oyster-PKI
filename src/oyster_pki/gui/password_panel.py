@@ -61,7 +61,7 @@ class PasswordPanel(QWidget):
     def _reveal_button(self) -> QToolButton:
         item = QToolButton()
         item.setCheckable(True)
-        item.setIcon(icon("unlock", active_tokens().muted))
+        item.setIcon(icon("eye", active_tokens().muted))
         item.setToolTip("Show or hide the password")
         item.setAccessibleName("Show password")
         item.toggled.connect(self._toggle)

@@ -6,7 +6,7 @@ from PySide6.QtCore import QByteArray, QRectF, Qt
 from PySide6.QtGui import QColor, QFont, QImage, QPainter
 from PySide6.QtSvg import QSvgRenderer
 
-from oyster_pki.gui.styles import ASSETS
+from oyster_pki.gui.styles_controls import ASSETS
 from oyster_pki.gui.tokens import Tokens
 
 ILLUSTRATIONS = ASSETS / "guide"

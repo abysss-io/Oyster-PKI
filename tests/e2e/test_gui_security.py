@@ -44,7 +44,7 @@ def _vault_page(window: MainWindow, dialogs: FakeDialogs, qtbot: QtBot) -> Vault
     page = window.pages[Page.VAULT]
     assert isinstance(page, VaultPage)
     dialogs.new_passphrases = [VAULT_PASSPHRASE]
-    page.create_button.click()
+    page.empty.action.click()
     settle(window, qtbot)
     return page
 
@@ -73,7 +73,7 @@ def test_split_vault_asks_custodians_and_retries(
         FactorAnswer(custodians={"alice": "wrong passphrase!!", "bob": TEAM[1][1]}),
         FactorAnswer(custodians={"alice": TEAM[0][1], "carol": TEAM[2][1]}),
     ]
-    page.buttons["unlock"].click()
+    page.empty.action.click()
     settle(window, qtbot)
 
     problems = [problem for _, problem in dialogs.factor_asks]
@@ -120,7 +120,7 @@ def test_key_file_and_authenticator_round_trip(
 
     answer = FactorAnswer(VAULT_PASSPHRASE, key_file=key_path, code=dialogs.recovery_codes[0][0])
     dialogs.factor_answers = [answer]
-    page.buttons["unlock"].click()
+    page.empty.action.click()
     settle(window, qtbot)
 
     assert page.unlocked and not dialogs.errors
@@ -139,7 +139,7 @@ def test_missing_key_file_path_is_reported_and_asked_again(
         FactorAnswer(VAULT_PASSPHRASE, key_file=tmp_path / "vault.oysterkey"),
     ]
 
-    page.buttons["unlock"].click()
+    page.empty.action.click()
     settle(window, qtbot)
 
     assert "No key file" in dialogs.factor_asks[1][1] and page.unlocked

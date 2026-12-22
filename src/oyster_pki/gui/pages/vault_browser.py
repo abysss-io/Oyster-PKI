@@ -3,14 +3,13 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from PySide6.QtCore import Qt, Signal
+from PySide6.QtGui import QResizeEvent
 from PySide6.QtWidgets import (
-    QAbstractItemView,
+    QComboBox,
     QHBoxLayout,
-    QHeaderView,
     QLineEdit,
     QSplitter,
-    QTableWidget,
-    QTableWidgetItem,
+    QStackedWidget,
     QTreeWidget,
     QTreeWidgetItem,
     QVBoxLayout,
@@ -18,17 +17,18 @@ from PySide6.QtWidgets import (
 )
 
 from oyster_pki.domain.vault import VaultEntry
-from oyster_pki.gui.copy_support import enable_copy
 from oyster_pki.gui.icons import icon
-from oyster_pki.gui.text import entry_row
-from oyster_pki.gui.theme import SPACE_S, active_tokens
+from oyster_pki.gui.pages.vault_empty import COMPACT_HINT_WIDTH, EmptyState
+from oyster_pki.gui.pages.vault_table import TABLE_MIN_WIDTH, EntryTable
+from oyster_pki.gui.theme import SPACE_M, SPACE_S, active_tokens
 
-COLUMNS = ["Name", "Kind", "Username", "URL", "Changed"]
 ALL_GROUPS = "All entries"
 GROUP_SEPARATOR = "/"
-TREE_MIN_WIDTH = 160
+TREE_MIN_WIDTH = 144
 TREE_MAX_WIDTH = 240
-TABLE_MIN_HEIGHT = 160
+WIDE_FROM = 760
+GROUP_BOX_WIDTH = 176
+PANE_SIZES = (168, 400, 360)
 GROUP_ROLE = Qt.ItemDataRole.UserRole
 Matcher = Callable[[dict[str, VaultEntry], str], list[str]]
 
@@ -46,65 +46,85 @@ def in_group(name: str, group: str) -> bool:
 
 
 class EntryBrowser(QWidget):
-    """Group tree, search box and entry table; the page owns the data."""
+    """Search, groups, entry table and a details pane; the page owns the data.
+
+    Groups are a tree when there is room and a drop-down next to the search box when not.
+    """
 
     selection_changed = Signal()
     activated = Signal()
 
-    def __init__(self, matcher: Matcher) -> None:
+    def __init__(self, matcher: Matcher, detail: QWidget) -> None:
         super().__init__()
         self._matcher = matcher
         self._entries: dict[str, VaultEntry] = {}
+        self._groups: dict[str, QTreeWidgetItem] = {}
         self._quiet = False
-        self.search = QLineEdit()
-        self.search.setPlaceholderText("Search names, users, URLs and tags")
-        self.search.setClearButtonEnabled(True)
-        self.search.addAction(
+        self.search = self._search_box()
+        self.group_box = QComboBox()
+        self.group_box.setAccessibleName("Group")
+        self.group_box.setFixedWidth(GROUP_BOX_WIDTH)
+        self.group_box.activated.connect(self._pick_group)
+        self.tree = self._tree()
+        self.table = EntryTable()
+        self.table.itemSelectionChanged.connect(self._changed)
+        self.table.itemDoubleClicked.connect(lambda _: self.activated.emit())
+        self.no_match = EmptyState("search", COMPACT_HINT_WIDTH)
+        self.no_match.show_message("No matches", "Try fewer words or another group.")
+        self.results = QStackedWidget()
+        self.results.addWidget(self.table)
+        self.results.addWidget(self.no_match)
+        self.results.setMinimumWidth(TABLE_MIN_WIDTH)
+        self._build(detail)
+
+    def _search_box(self) -> QLineEdit:
+        edit = QLineEdit()
+        edit.setPlaceholderText("Search names, users, URLs and tags")
+        edit.setAccessibleName("Search entries")
+        edit.setClearButtonEnabled(True)
+        edit.addAction(
             icon("search", active_tokens().muted), QLineEdit.ActionPosition.LeadingPosition
         )
-        self.search.textChanged.connect(self._fill_table)
-        self.tree = self._tree()
-        self.table = self._table()
-        self._build()
+        edit.textChanged.connect(self._fill_table)
+        return edit
 
     def _tree(self) -> QTreeWidget:
         tree = QTreeWidget()
         tree.setHeaderHidden(True)
+        tree.setRootIsDecorated(False)
+        tree.setIndentation(SPACE_M)
         tree.setMinimumWidth(TREE_MIN_WIDTH)
         tree.setMaximumWidth(TREE_MAX_WIDTH)
         tree.setAccessibleName("Groups")
-        tree.currentItemChanged.connect(lambda *_: self._fill_table())
+        tree.currentItemChanged.connect(lambda *_: self._group_changed())
         return tree
 
-    def _table(self) -> QTableWidget:
-        table = QTableWidget(0, len(COLUMNS))
-        table.setHorizontalHeaderLabels(COLUMNS)
-        table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
-        table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
-        table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
-        table.setAlternatingRowColors(True)
-        table.setMinimumHeight(TABLE_MIN_HEIGHT)
-        table.verticalHeader().setVisible(False)
-        header = table.horizontalHeader()
-        header.setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
-        header.setStretchLastSection(True)
-        table.itemSelectionChanged.connect(self._changed)
-        table.itemDoubleClicked.connect(lambda _: self.activated.emit())
-        enable_copy(table)
-        return table
-
-    def _build(self) -> None:
+    def _build(self, detail: QWidget) -> None:
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(SPACE_S)
-        layout.addWidget(self.search)
-        splitter = QSplitter(Qt.Orientation.Horizontal)
-        splitter.addWidget(self.tree)
-        splitter.addWidget(self.table)
-        splitter.setStretchFactor(1, 1)
-        row = QHBoxLayout()
-        row.addWidget(splitter)
-        layout.addLayout(row, 1)
+        layout.setSpacing(SPACE_M)
+        bar = QHBoxLayout()
+        bar.setSpacing(SPACE_S)
+        bar.addWidget(self.search, 1)
+        bar.addWidget(self.group_box)
+        layout.addLayout(bar)
+        self.splitter = QSplitter(Qt.Orientation.Horizontal)
+        self.splitter.setHandleWidth(SPACE_M)
+        self.splitter.setChildrenCollapsible(False)
+        for index, (pane, stretch) in enumerate(((self.tree, 0), (self.results, 2), (detail, 1))):
+            self.splitter.addWidget(pane)
+            self.splitter.setStretchFactor(index, stretch)
+        self.splitter.setSizes(list(PANE_SIZES))
+        layout.addWidget(self.splitter, 1)
+        self._set_wide(False)
+
+    def _set_wide(self, wide: bool) -> None:
+        self.tree.setVisible(wide)
+        self.group_box.setVisible(not wide)
+
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        super().resizeEvent(event)
+        self._set_wide(self.width() >= WIDE_FROM)
 
     def _changed(self) -> None:
         if not self._quiet:
@@ -114,7 +134,7 @@ class EntryBrowser(QWidget):
         keep = select or self.selected()
         self._quiet = True
         self._entries = dict(entries)
-        self._fill_tree()
+        self._fill_groups()
         self._fill_table()
         if keep:
             self.select(keep)
@@ -124,24 +144,41 @@ class EntryBrowser(QWidget):
     def clear(self) -> None:
         self.set_entries({})
 
-    def _fill_tree(self) -> None:
+    def _fill_groups(self) -> None:
         current = self.group()
         self.tree.blockSignals(True)
         self.tree.clear()
-        top = QTreeWidgetItem([ALL_GROUPS])
-        top.setData(0, GROUP_ROLE, "")
-        top.setIcon(0, icon("vault", active_tokens().muted))
+        self.group_box.clear()
+        top = self._group_item(ALL_GROUPS, "", "vault")
         self.tree.addTopLevelItem(top)
         items = {"": top}
+        self._groups = items
         for group in groups_of(list(self._entries)):
             parent_name, _, leaf = group.rpartition(GROUP_SEPARATOR)
-            item = QTreeWidgetItem(items[parent_name], [leaf])
-            item.setData(0, GROUP_ROLE, group)
-            item.setIcon(0, icon("folder-open", active_tokens().muted))
-            items[group] = item
+            items[group] = self._group_item(leaf, group, "folder-open")
+            items[parent_name].addChild(items[group])
         self.tree.expandAll()
         self.tree.setCurrentItem(items.get(current, top))
         self.tree.blockSignals(False)
+        self._sync_group_box()
+
+    def _group_item(self, text: str, group: str, icon_name: str) -> QTreeWidgetItem:
+        item = QTreeWidgetItem([text])
+        item.setData(0, GROUP_ROLE, group)
+        item.setIcon(0, icon(icon_name, active_tokens().muted))
+        item.setToolTip(0, group or text)
+        self.group_box.addItem(group or text, group)
+        return item
+
+    def _pick_group(self, index: int) -> None:
+        self.tree.setCurrentItem(self._groups[str(self.group_box.itemData(index) or "")])
+
+    def _sync_group_box(self) -> None:
+        self.group_box.setCurrentIndex(max(0, self.group_box.findData(self.group())))
+
+    def _group_changed(self) -> None:
+        self._sync_group_box()
+        self._fill_table()
 
     def group(self) -> str:
         item = self.tree.currentItem()
@@ -153,10 +190,8 @@ class EntryBrowser(QWidget):
 
     def _fill_table(self) -> None:
         names = self.visible_names()
-        self.table.setRowCount(len(names))
-        for row, name in enumerate(names):
-            for column, text in enumerate(entry_row(name, self._entries[name])):
-                self.table.setItem(row, column, QTableWidgetItem(text))
+        self.table.show_entries(names, self._entries)
+        self.results.setCurrentWidget(self.table if names else self.no_match)
         self._changed()
 
     def selected(self) -> str | None:

@@ -181,25 +181,25 @@ illustration = "vault"
 title = "Vault"
 summary = "Your vaults: root CA keys, passwords with one-time codes, files and secrets."
 body = """
-The Vault page has three parts.
+The Vault page has a bar for the vault itself and, below it, the entries.
 
-**Vault picker**: a workspace can hold several vaults, each with its own passphrase and
-unlock factors. Pick one, or **New vault…** to keep, say, team passwords apart from root
+**Vault bar**: a workspace can hold several vaults, each with its own passphrase and
+unlock factors. Pick one, or **Manage → New vault…** to keep, say, team passwords apart from root
 CA keys (or give every root its own vault). **Delete vault…** shreds a vault that holds
 no CA keys.
 
-**Back up…** copies the selected vault, still encrypted, into one `.tar` file (owner-only):
+**Manage → Back up…** copies the selected vault, still encrypted, into one `.tar` file (owner-only):
 no passphrase is needed and nothing is decrypted. The copy opens only with the vault's
 passphrase and unlock factors, so keep those apart from it. **Restore…** turns a backup
 into a new vault, under its old name or another one, and never replaces an existing
 vault. Every file is checked against the backup's SHA-256 list before anything is
 written, so a damaged or edited backup is refused.
 
-**Overview**: where the vault is, when it was created, the cipher, and which CA keys are
-sealed in it.
+**Details** shows where the vault is, when it was created, the cipher, and which CA keys
+are sealed in it.
 
-**Security**: how the vault is unlocked now lives on the **Settings** page (gear icon, or the
-**Vault settings** button here). Each protection is explained in the *Security* part of this
+**Security**: how the vault is unlocked now lives on the **Settings** page (gear icon, or
+**Manage → Unlock factors…** here). Each protection is explained in the *Security* part of this
 guide.
 
 | Settings button | Effect |
@@ -210,18 +210,19 @@ guide.
 | Set up authenticator… / Turn off authenticator | Requires a 6-digit app code. |
 
 **Entries**: *Unlock* lists everything inside, grouped by the `Group/` part of each name
-in the tree on the left, with a search box above the table.
+in the tree on the left (a drop-down next to the search box in small windows).
 
 - **New record…** stores a login: username, password (with a generator and a strength
   meter), URL, tags, notes, custom fields, an optional one-time-code secret (paste the
   `otpauth://` link or the base32 key) and an expiry date.
 - The details panel copies the username, password or code (the clipboard is cleared after
-  45 seconds), reveals hidden values and shows the live one-time code. **Attachments**
+  45 seconds), reveals hidden values and shows the live one-time code. **Files**
   stores files inside the record; **History** shows its last 10 versions and restores one.
-- **Add file…** and **Add secret…** keep plain files and text secrets, for example `.p12`
-  bundles or tokens. **Extract…**, **Copy secret** and **Remove…** act on the selection.
-- **Journal** lists every change made to this vault; **Check** verifies every entry;
-  **Seal roots** moves root keys that are still on disk into this vault.
+- **Add → File…** and **Add → Text secret…** keep plain files and text secrets, for example `.p12`
+  bundles or tokens. **Extract…**, **Copy** and **Remove…** act on the
+  selection.
+- **More → Journal** lists every change made to this vault, **Check integrity** verifies
+  every entry, and **Seal root CA keys** moves root keys that are still on disk into this vault.
 
 > [!TIP]
 > Records are versioned: editing keeps the old version, so a mistyped password can be
@@ -298,7 +299,7 @@ does the same.
 or pair an authenticator app. Pairing shows a QR code to scan with your phone, with the key
 below it to type in by hand. Recovery codes are shown once: store them offline.
 
-> [!TIP] The Vault page has a **Vault settings** button that jumps straight here.
+> [!TIP] **Manage → Unlock factors…** on the Vault page jumps straight here.
 """
 
 [[section]]

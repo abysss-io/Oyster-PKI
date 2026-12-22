@@ -8,11 +8,13 @@ from oyster_pki.domain.journal import JournalEvent
 from oyster_pki.domain.vault_backup import BACKUP_STAMP, backup_file_name
 from oyster_pki.gui.clipboard import copy_secret
 from oyster_pki.gui.dialogs import Field
+from oyster_pki.gui.text import vault_facts
 from oyster_pki.gui.widgets import Shell
 
 if TYPE_CHECKING:
     from oyster_pki.gui.pages.vault import VaultPage
 
+FACT_HEADERS = ["Property", "Value"]
 JOURNAL_HEADERS = ["When", "Action", "Entry", "Detail"]
 
 
@@ -197,6 +199,12 @@ class VaultCommands:
             self._reload(f"Sealed: {', '.join(sealed)}" if sealed else "No unsealed root keys")
 
         self.shell.runner.run(self.shell.controller.seal_all_roots, done)
+
+    def show_facts(self) -> None:
+        facts = vault_facts(self.shell.controller.vault_status())
+        rows = [[key, value] for key, value in facts.items()]
+        title = f"Vault {self.shell.controller.vault_name}"
+        self.shell.dialogs.show_table(title, FACT_HEADERS, rows)
 
     def journal(self) -> None:
         def done(events: list[JournalEvent]) -> None:

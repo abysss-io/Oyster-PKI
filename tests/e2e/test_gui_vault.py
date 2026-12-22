@@ -39,7 +39,7 @@ def _vault(window: MainWindow) -> VaultPage:
 def _create(window: MainWindow, dialogs: FakeDialogs, qtbot: QtBot) -> VaultPage:
     page = _vault(window)
     dialogs.new_passphrases = [VAULT_PASSPHRASE]
-    page.create_button.click()
+    page.empty.action.click()
     settle(window, qtbot)
     return page
 
@@ -62,14 +62,16 @@ def test_create_vault_seals_root_and_lists_it(
     window: MainWindow, dialogs: FakeDialogs, qtbot: QtBot
 ) -> None:
     page = _vault(window)
-    assert page.create_button.isVisibleTo(page) and not page.buttons["unlock"].isEnabled()
+    assert page.empty.action.text() == "Create vault" and not page.toolbar.isVisibleTo(page)
 
     page = _create(window, dialogs, qtbot)
 
-    assert not page.create_button.isVisibleTo(page) and page.unlocked
+    assert page.toolbar.isVisibleTo(page) and page.unlocked
     assert window.controller.workspace.record(ROOT).key_protection == KeyProtection.VAULT
     assert f"ca-key/{ROOT}" in _names(page)
-    assert ROOT in page.status_text()
+    page.overview.details.click()
+    title, _, rows = dialogs.tables[0]
+    assert title == "Vault default" and ["Sealed CA keys", ROOT] in rows
 
 
 def test_secret_roundtrip_copy_and_remove(
@@ -77,7 +79,7 @@ def test_secret_roundtrip_copy_and_remove(
 ) -> None:
     page = _create(window, dialogs, qtbot)
     dialogs.fields = [{"name": "ci/token", "secret": "s3cret-token"}]
-    page.buttons["add_secret"].click()
+    page.menu_actions["add_secret"].trigger()
     settle(window, qtbot)
     _select(page, "ci/token")
 
@@ -99,7 +101,7 @@ def test_file_put_extract_and_check(
     source.write_bytes(b"alice,pw\n")
     out = tmp_path / "out.csv"
     dialogs.paths, dialogs.fields, dialogs.confirms = [source], [{"name": "sheets/a.csv"}], [True]
-    page.buttons["add_file"].click()
+    page.menu_actions["add_file"].trigger()
     settle(window, qtbot)
     assert not source.exists()
     _select(page, "sheets/a.csv")
@@ -107,7 +109,7 @@ def test_file_put_extract_and_check(
 
     page.buttons["extract"].click()
     settle(window, qtbot)
-    page.buttons["check"].click()
+    page.menu_actions["check"].trigger()
     settle(window, qtbot)
 
     assert out.read_bytes() == b"alice,pw\n"
@@ -120,7 +122,8 @@ def test_copy_refuses_files_and_live_ca_key_removal(
     page = _create(window, dialogs, qtbot)
     _select(page, f"ca-key/{ROOT}")
 
-    page.buttons["copy"].click()
+    assert not page.buttons["copy"].isEnabled()
+    page.commands.copy()
     settle(window, qtbot)
     dialogs.confirms = [True]
     page.buttons["remove"].click()
@@ -136,9 +139,9 @@ def test_locked_vault_asks_and_unseal_from_tree(
     _create(window, dialogs, qtbot)
     window.lock()
     page = _vault(window)
-    assert not page.unlocked and not page.buttons["add_secret"].isEnabled()
+    assert not page.unlocked and not page.toolbar.isVisibleTo(page)
     dialogs.passphrases = [VAULT_PASSPHRASE]
-    page.buttons["unlock"].click()
+    page.empty.action.click()
     settle(window, qtbot)
     window.show_page(Page.CERTIFICATES)
     certs = window.pages[Page.CERTIFICATES]
@@ -160,7 +163,7 @@ def test_change_vault_passphrase(window: MainWindow, dialogs: FakeDialogs, qtbot
     settle(window, qtbot)
     window.lock()
     dialogs.passphrases = [VAULT_PASSPHRASE, "a brand new vault passphrase"]
-    page.buttons["unlock"].click()
+    page.empty.action.click()
     settle(window, qtbot)
 
     assert [retry for _, retry in dialogs.asked] == [False, True] and page.unlocked
@@ -172,13 +175,13 @@ def test_backup_then_restore_as_new_vault(
     page = _create(window, dialogs, qtbot)
     archive = tmp_path / "vault.tar"
     dialogs.paths = [archive]
-    page.vault_buttons["backup"].click()
+    page.menu_actions["backup"].trigger()
     settle(window, qtbot)
     assert archive.is_file()
 
     dialogs.paths = [archive]
     dialogs.fields = [{"name": "copy"}]
-    page.restore_button.click()
+    page.menu_actions["restore"].trigger()
     settle(window, qtbot)
     assert window.controller.vaults() == ["default", "copy"]
     assert window.controller.vault_name == "copy" and not dialogs.errors
