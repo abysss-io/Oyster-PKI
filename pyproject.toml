@@ -2,7 +2,7 @@
 name = "oyster-pki"
 version = "0.9.0"
 description = "Oyster: open-source zero-trust PKI, private certificate authority (CA), mTLS certificate manager, certificate analyser and encrypted password vault. Offline CLI, TUI and desktop app for Linux and Windows."
-readme = "README.md"
+dynamic = ["readme"]
 requires-python = ">=3.10"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -72,8 +72,27 @@ package = [
 ]
 
 [build-system]
-requires = ["hatchling>=1.27"]
+requires = ["hatchling>=1.27", "hatch-fancy-pypi-readme>=24.1"]
 build-backend = "hatchling.build"
+
+# PyPI does not resolve repository-relative links, so the packaged README gets absolute ones
+[tool.hatch.metadata.hooks.fancy-pypi-readme]
+content-type = "text/markdown"
+
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.fragments]]
+path = "README.md"
+
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
+pattern = 'src="(docs/[^"]+)"'
+replacement = 'src="https://raw.githubusercontent.com/abysss-io/Oyster-PKI/main/\1"'
+
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
+pattern = '\]\((?!https?:|mailto:|#)([^)]+)\)'
+replacement = '](https://github.com/abysss-io/Oyster-PKI/blob/main/\1)'
+
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
+pattern = 'href="(?!https?:|mailto:|#)([^"]+)"'
+replacement = 'href="https://github.com/abysss-io/Oyster-PKI/blob/main/\1"'
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/oyster_pki"]

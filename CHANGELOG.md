@@ -4,7 +4,13 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+- The release workflow can publish the wheel and sdist to PyPI with Trusted Publishing. It is off until the repository variable `PYPI_PUBLISH` is `true`.
+- README: beta and audit status, a comparison with step-ca, easy-rsa and XCA, and a note on the project history.
+
 ### Changed
+- README leads with the CA and the vault; the password manager and the TLS analyser come after them.
+- SECURITY.md lists 0.9.x as the supported version, and the threat model's checks were repeated on 0.9.0 plus the changes below.
 - **Desktop Vault page redesign.** One compact bar holds the vault picker, lock state, **Details** and a **Manage** menu (new, back up, restore, unlock factors, delete); entries get **New record…**, **Add** and **More** menus. The details panel shows only the actions and tabs that fit the selected entry, and locked, empty, no-vault, no-match and nothing-selected states each have their own message. In small windows the group tree becomes a drop-down and the table drops columns instead of squeezing names.
 - Vault dialogs share one layout: wider passphrase prompts, a highlighted main button, a scrollable record editor and a larger journal. Yes/No questions now preselect **No**.
 - **Settings → Vault security** fits the minimum window size.

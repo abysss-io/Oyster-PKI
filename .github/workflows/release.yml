@@ -63,3 +63,20 @@ jobs:
         run: |
           notes="$(awk -v v="${GITHUB_REF_NAME#v}" '$0 ~ "^## \\[" v "\\]" {f=1; next} /^## \[/ {f=0} f' CHANGELOG.md)"
           gh release create "$GITHUB_REF_NAME" release/* --title "Oyster $GITHUB_REF_NAME" --notes "$notes"
+
+  pypi:
+    name: Publish to PyPI
+    needs: [publish]
+    if: ${{ vars.PYPI_PUBLISH == 'true' }}
+    runs-on: ubuntu-24.04
+    environment:
+      name: pypi
+      url: https://pypi.org/project/oyster-pki/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: python-dist
+          path: dist
+      - uses: pypa/gh-action-pypi-publish@release/v1

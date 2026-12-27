@@ -62,6 +62,6 @@
 - Losing the key file, or more than N − M custodians, makes the vault unrecoverable by design.
 - Generated passwords are shown once on the terminal (shoulder-surfing, scrollback); batch sheets are 0600 files that must be deleted after delivery.
 
-## Verification (2026-12-04)
+## Verification (2026-12-27, 0.9.0 and the unreleased desktop changes)
 - `ruff` incl. bandit rules (S), `mypy --strict`: clean. `pip-audit` on runtime deps: no known vulnerabilities.
 - Tests cover: wrong passphrase leaves no partial state, TOML injection, symlink refusal, control characters, expired issuer, chain loop, name-constraint violations, revoked client rejected in a real TLS handshake via CRL.

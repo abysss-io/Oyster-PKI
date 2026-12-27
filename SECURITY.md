@@ -6,7 +6,7 @@ Oyster creates and stores private keys for certificate authorities, so security 
 
 | Version | Supported |
 |---|---|
-| 0.6.x (latest) | ✅ |
+| 0.9.x (latest) | ✅ |
 | older | ❌ Please upgrade. |
 
 ## Reporting a vulnerability

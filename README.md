@@ -2,6 +2,8 @@
 
 <img src="docs/assets/banner.svg" alt="Oyster: Zero-Trust PKI, private CA and mTLS manager with an encrypted vault, by ABYSSS" width="100%">
 
+<img src="docs/assets/demo.gif" alt="Terminal recording: oyster init creates the CA hierarchy and seals the root key, then a server and a client certificate are issued" width="88%">
+
 # Oyster: Zero-Trust PKI, Private CA &amp; mTLS Manager with Encrypted Vault
 
 <p>
@@ -22,6 +24,7 @@ CLI, terminal UI and desktop app for Linux and Windows. No daemon, no cloud, no 
 [Use cases](#use-cases) ·
 [Install](#install) ·
 [Quick start](#quick-start) ·
+[Compare](#is-oyster-the-right-tool) ·
 [Desktop app](#desktop-app) ·
 [Vault](#the-certificate-vault) ·
 [Docs](#documentation) ·
@@ -34,6 +37,9 @@ CLI, terminal UI and desktop app for Linux and Windows. No daemon, no cloud, no 
 
 ---
 
+> [!IMPORTANT]
+> **Oyster is beta software and has not had an independent security audit.** The cryptography comes from the Python [`cryptography`](https://cryptography.io) package, and the [threat model](docs/threat-model.md) lists the known gaps. Try it in a lab before you trust it with a root key that matters. Reviews of the [vault format](docs/vault.md) are very welcome.
+
 ## Why Oyster
 
 Zero-trust networking means every service and every client proves its identity with a certificate: mutual TLS (mTLS) instead of network location. That needs a private PKI, and running one usually means a pile of `openssl` one-liners, a root key in a home directory and a spreadsheet of expiry dates. Oyster replaces that with one tool that does the right thing by default. Like its namesake, it keeps what matters (your root key) sealed inside a hard shell:
@@ -41,14 +47,14 @@ Zero-trust networking means every service and every client proves its identity w
 | | |
 |---|---|
 | 🛡️ **Vault by default** | `oyster init` seals the root CA key in an AES-256-GCM vault behind an scrypt-hardened passphrase. Bundles, password sheets and API tokens can go in too. |
-| 🗝️ **Password manager built in** | KeePassXC-style records (username, password, URL, notes, tags, custom fields, one-time codes, attachments), version history, an encrypted change journal, and several vaults, each with its own passphrase. |
-| 🔍 **Analyse any certificate** | Point it at `host:port` (or SMTP/IMAP/POP3/FTP/PostgreSQL with STARTTLS) to fetch and validate the chain and get an **A+ to F security grade** for its protocols, cipher suite, HSTS and revocation; or open PEM, DER, PKCS#7, PKCS#12 and CSR files. |
 | 🔐 **Split passphrase and MFA** | Optionally require any M of N custodians (Shamir secret sharing), a key file on removable media, and an authenticator code to open the vault. |
 | ⚡ **Two commands for daily work** | `oyster server api.lan 10.0.0.5` and `oyster client alice@lan` issue and export in one step: deploy folder with `INSTALL.md`, or a password-protected `.p12`. |
 | 🧭 **Correct PKI out of the box** | Path lengths, name constraints, EKU-scoped issuing CAs, CRLs, chain verification, and refusal to issue from expired or revoked CAs. |
 | 🔮 **Quantum-safe when you want it** | ML-DSA (FIPS 204) certificates and hybrid `X25519MLKEM768` TLS snippets, side by side with classical ECDSA. |
 | 🖥️ **CLI, TUI and desktop app** | Scriptable CLI with tab completion, a terminal UI, and a Qt desktop app for Linux and Windows. All three share one core. |
 | 📴 **Offline** | No server, no telemetry. The only connections Oyster ever makes are the ones you ask for in **Analyse**. Copy files to servers and devices yourself. |
+| 🗝️ **Also: a password manager** | KeePassXC-style records (username, password, URL, notes, tags, custom fields, one-time codes, attachments), version history, an encrypted change journal, and several vaults, each with its own passphrase. |
+| 🔍 **Also: a certificate and TLS analyser** | Point it at `host:port` (or SMTP/IMAP/POP3/FTP/PostgreSQL with STARTTLS) to fetch and validate the chain and get an **A+ to F security grade** for its protocols, cipher suite, HSTS and revocation; or open PEM, DER, PKCS#7, PKCS#12 and CSR files. |
 
 <div align="center">
 <img src="docs/assets/hierarchy.svg" alt="Hierarchy: the root CA lives in the encrypted vault and signs an intermediate, which signs a server CA and a client CA. They issue server certificates and mTLS client bundles." width="88%">
@@ -69,6 +75,22 @@ Oyster is for teams and individuals who need certificates they control, for syst
 | **Never miss an expiry** | `oyster expiry` exits non-zero when something is due (cron- and CI-friendly); `oyster renew --expiring 30d` renews in bulk; the dashboard lists what expires soon. |
 
 Oyster is **not** a public CA, an ACME server or an online certificate service: it has no network component. Distribute certificates with the tools you already use (configuration management, MDM, `scp`).
+
+## Is Oyster the right tool?
+
+Oyster suits small setups, labs, air-gapped networks and device certificates that you hand out yourself. It has no server and no ACME, so if you want machines to renew short-lived certificates on their own, use step-ca.
+
+| | Oyster | [step-ca](https://github.com/smallstep/certificates) | [easy-rsa](https://github.com/OpenVPN/easy-rsa) | [XCA](https://github.com/chris2511/xca) |
+|---|---|---|---|---|
+| **Best for** | Offline and small setups | Automated, short-lived certificates | OpenVPN and simple scripts | Managing certificates in a desktop app |
+| **Runs as** | CLI, terminal UI, desktop app | Server plus CLI | Shell script | Desktop app |
+| **ACME** | No | Yes | No | No |
+| **Root key by default** | Encrypted, sealed in an encrypted vault | Encrypted key file; HSM and cloud KMS supported | Encrypted key file (`nopass` turns it off) | Encrypted in its database |
+| **Several people to unlock** | Yes, M of N | Not built in | No | No |
+| **Track record** | New, beta | Established | Established | Established |
+| **Choose it when** | You hand out certificates yourself | Machines renew on their own | You only need the basics | You want a mature desktop tool |
+
+<sub>Checked against each project's documentation in December 2026. Corrections are welcome as an issue.</sub>
 
 ## Install
 
@@ -128,28 +150,6 @@ oyster vault -V team record show Web/github --reveal   # history, attach, search
 
 A sealed root key is still PKCS#8-encrypted inside the vault, so an attacker needs **both** passphrases. Tampered, truncated or swapped files are detected. File names reveal nothing. Read [docs/vault.md](docs/vault.md) for the unlock factors, format, threat model and backup advice.
 
-## Analyse certificates
-
-```bash
-oyster analyse url example.com                  # chain, trust, grade, protocols, cipher, HSTS
-oyster analyse url example.com --deep --revocation   # + weak cipher groups, OCSP/CRL status
-oyster analyse url mail.example.com --starttls smtp -d    # every field and extension
-oyster analyse url 10.0.0.5:8443 --sni api.lan --no-system --json   # trust only your own roots
-oyster analyse file bundle.p12 --password --host api.lan  # also matches the key to the cert
-```
-
-Findings cover trust (your workspace roots and the system store, checked by an RFC 5280 verifier and by the platform's TLS stack), expiry, host name, weak keys and signatures, CA flags, chain order, duplicates and extra roots, key usage, lifetime, Certificate Transparency (SCTs) and OCSP Must-Staple. Servers also get a **security grade from A+ to F**:
-
-| Check | How |
-|---|---|
-| Protocols | TLS 1.0, 1.1, 1.2 and 1.3 are each tried on the same address |
-| Cipher suite | Key exchange (forward secrecy), authentication, encryption (AEAD, CBC, RC4, 3DES, NULL) and integrity, each rated |
-| `--deep` | Also offers NULL, anonymous, export, RC4, 3DES, static-RSA and CBC cipher groups |
-| HSTS | One `HEAD /` request to the same address (port 443 or an HTTP ALPN); `--no-http` skips it |
-| `--revocation` | Asks the OCSP responder named in the leaf (signature, freshness and serial checked), then its CRL; the only check that contacts another host |
-
-TLS 1.0/1.1 or no forward secrecy caps the grade at B, RC4 or 3DES at C, and an untrusted, expired, mismatched or revoked certificate fails it; A+ needs TLS 1.3 and HSTS of at least 180 days. Checks the local OpenSSL cannot make (RC4 and export suites on OpenSSL 3, for example) are reported as *not tested* and never count as passed. Python's TLS library cannot read stapled OCSP responses or the key-exchange group, so those are not reported. Exit code 1 means a problem was found. The desktop app shows the grade, protocol chips and a tile per cipher-suite part above the chain; the TUI and `--json` include the same data.
-
 ## Certificate notes
 
 ```bash
@@ -188,6 +188,28 @@ It starts in a light theme; **Settings → Appearance** switches to Dark, Solari
 <div align="center">
 <img src="docs/assets/tui-browse.svg" alt="TUI browse screen: certificate tree on the left; details of the root CA, whose key file is in the vault, with renew, verify, export, default issuer, new sub-CA, seal/unseal and revoke actions" width="88%">
 </div>
+
+## Analyse certificates
+
+```bash
+oyster analyse url example.com                  # chain, trust, grade, protocols, cipher, HSTS
+oyster analyse url example.com --deep --revocation   # + weak cipher groups, OCSP/CRL status
+oyster analyse url mail.example.com --starttls smtp -d    # every field and extension
+oyster analyse url 10.0.0.5:8443 --sni api.lan --no-system --json   # trust only your own roots
+oyster analyse file bundle.p12 --password --host api.lan  # also matches the key to the cert
+```
+
+Findings cover trust (your workspace roots and the system store, checked by an RFC 5280 verifier and by the platform's TLS stack), expiry, host name, weak keys and signatures, CA flags, chain order, duplicates and extra roots, key usage, lifetime, Certificate Transparency (SCTs) and OCSP Must-Staple. Servers also get a **security grade from A+ to F**:
+
+| Check | How |
+|---|---|
+| Protocols | TLS 1.0, 1.1, 1.2 and 1.3 are each tried on the same address |
+| Cipher suite | Key exchange (forward secrecy), authentication, encryption (AEAD, CBC, RC4, 3DES, NULL) and integrity, each rated |
+| `--deep` | Also offers NULL, anonymous, export, RC4, 3DES, static-RSA and CBC cipher groups |
+| HSTS | One `HEAD /` request to the same address (port 443 or an HTTP ALPN); `--no-http` skips it |
+| `--revocation` | Asks the OCSP responder named in the leaf (signature, freshness and serial checked), then its CRL; the only check that contacts another host |
+
+TLS 1.0/1.1 or no forward secrecy caps the grade at B, RC4 or 3DES at C, and an untrusted, expired, mismatched or revoked certificate fails it; A+ needs TLS 1.3 and HSTS of at least 180 days. Checks the local OpenSSL cannot make (RC4 and export suites on OpenSSL 3, for example) are reported as *not tested* and never count as passed. Python's TLS library cannot read stapled OCSP responses or the key-exchange group, so those are not reported. Exit code 1 means a problem was found. The desktop app shows the grade, protocol chips and a tile per cipher-suite part above the chain; the TUI and `--json` include the same data.
 
 ## Typing less without losing control
 
@@ -251,6 +273,10 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the code rules (functions ≤ 20 line
 ## Security
 
 Oyster is a local tool, but it handles your most sensitive keys. Please report vulnerabilities privately as described in [SECURITY.md](SECURITY.md), not in public issues.
+
+## Project history
+
+Oyster was developed privately and first published in December 2026, which is why the public history starts with one large commit. Changes since then are in the [changelog](CHANGELOG.md).
 
 ## Contact
 
